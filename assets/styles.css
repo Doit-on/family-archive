@@ -1,0 +1,227 @@
+/* ==========================================================================
+ * Family Archive — Terre Archive Theme & A4 Print Styles (styles.css)
+ * Standard: ANTIGRAVITY WEBAPP MASTER STANDARD v2.1
+ * Typography: TH Sarabun (Fluid clamp) | Safe-Area Cross-OS | Touch >= 44px
+ * ========================================================================== */
+
+:root {
+  --bg-surface: #FFF8F2;
+  --bg-card: #FFFFFF;
+  --bg-card-soft: #FFF2DD;
+  --border-warm: #DAC2B3;
+  --accent-primary: #924700;
+  --accent-hover: #B15F1B;
+  --accent-warm: #C16B27;
+  --text-main: #251A00;
+  --text-muted: #544339;
+  --font-main: 'Sarabun', 'TH Sarabun New', 'TH Sarabun PSK', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-surface);
+}
+
+html, body {
+  font-family: var(--font-main);
+  font-size: clamp(15px, 1.05vw + 12px, 17px);
+  line-height: 1.55;
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: transparent;
+}
+
+.text-fluid-display {
+  font-size: clamp(1.85rem, 3.2vw, 3.1rem);
+  line-height: 1.18;
+}
+
+.text-fluid-h1 {
+  font-size: clamp(1.45rem, 2.2vw, 2.1rem);
+  line-height: 1.25;
+}
+
+/* Mobile Cross-OS Touch Targets & Safe-Area Notch Support */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.bottom-safe {
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+/* Active Pill Nav Styling */
+.nav-pill-active {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+.nav-pill-idle {
+  color: var(--text-main);
+}
+
+.nav-pill-idle:hover {
+  background-color: var(--bg-card-soft);
+}
+
+/* GPS Slippy Map Tile Backdrop (5x3 Grid, Vibrant Pastel Tint) */
+.ambient-map-grid {
+  position: absolute;
+  inset: -6%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  opacity: 0.72;
+  filter: saturate(1.35) contrast(1.06);
+  transition: transform 900ms cubic-bezier(0.2, 0, 0, 1), opacity 600ms ease;
+}
+
+.ambient-gps-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  background: rgba(193, 107, 39, 0.72);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.5);
+  animation: gpsPinPulse 2.8s infinite ease-out;
+}
+
+@keyframes gpsPinPulse {
+  0% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.55); }
+  70% { box-shadow: 0 0 0 28px rgba(193, 107, 39, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0); }
+}
+
+/* NEW Photo Shimmer Badge Animation (Pure CSS3, Zero External Libs) */
+@keyframes shimmerGlow {
+  0% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(193, 107, 39, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0); }
+}
+
+.new-photo-shimmer {
+  animation: shimmerGlow 2.2s infinite ease-in-out;
+  border-color: var(--accent-warm);
+}
+
+/* Polaroid Tilt Card for Just Added Strip */
+.polaroid-card {
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+}
+.polaroid-card:hover {
+  transform: translateY(-4px) rotate(0deg) !important;
+}
+
+/* TV Cinema Fullscreen Overlay */
+.tv-cinema-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 60 !important;
+  background: #150D00 !important;
+  color: #F8E0AE !important;
+  padding: 24px !important;
+  overflow: auto;
+}
+
+/* Custom Warm Progress & Meter */
+progress.warm-progress {
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #FFECC8;
+}
+progress.warm-progress::-webkit-progress-bar {
+  background-color: #FFECC8;
+  border-radius: 9999px;
+}
+progress.warm-progress::-webkit-progress-value {
+  background-color: #924700;
+  border-radius: 9999px;
+  transition: width 200ms ease;
+}
+
+/* Print-only Container (Hidden on Screen) */
+.print-only {
+  display: none;
+}
+
+/* ==========================================================================
+ * A4 HIGH-FIDELITY PRINT LAYOUT (Zero Floating Thai Vowels, TH Sarabun)
+ * ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
+    font-size: 13pt !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  #app-shell,
+  #login-screen,
+  #modal-root,
+  #toast-root,
+  #ambient-layer {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #CCCCCC;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 14px;
+    background: #FFFFFF !important;
+  }
+
+  .print-card img {
+    max-width: 100%;
+    max-height: 135mm;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 8px auto;
+  }
+
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  .print-table th, .print-table td {
+    border: 1px solid #BBBBBB;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .print-table th {
+    background-color: #F5ECE0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

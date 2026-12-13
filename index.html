@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Family Archive — อัลบั้มความทรงจำครอบครัว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            accent: '#C16B27',
+            'light-primary': '#924700',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#B15F1B',
+            'light-secondary': '#6E5C35',
+            'light-secondary-container': '#F8E0AE',
+            'light-tertiary': '#006482',
+            'light-error': '#BA1A1A',
+            'light-error-container': '#FFDAD6',
+            'light-surface': '#FFF8F2',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#FFF2DD',
+            'light-surface-container': '#FFECC8',
+            'light-surface-container-high': '#FEE5B3',
+            'light-on-surface': '#251A00',
+            'light-on-surface-variant': '#544339',
+            'light-outline': '#877367',
+            'light-outline-variant': '#DAC2B3'
+          },
+          fontFamily: {
+            sans: ['Sarabun', 'TH Sarabun New', 'sans-serif'],
+            headline: ['Sarabun', 'TH Sarabun New', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="assets/styles.css?v=1.2.1">
+</head>
+<body class="text-light-on-surface antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <!-- Dynamic GPS Map + Vibrant Biome Ambient Background Layer -->
+  <div id="ambient-layer" class="fixed inset-0 z-0 pointer-events-none no-print overflow-hidden">
+    <img id="ambient-bg-img" src="" alt="" class="hidden w-full h-full object-cover opacity-30 transition-opacity duration-500">
+    <div id="ambient-map-wrap" class="hidden absolute inset-0 overflow-hidden transition-opacity duration-700">
+      <div id="ambient-map-grid" class="ambient-map-grid"></div>
+      <div class="ambient-gps-pin" aria-hidden="true"><span></span></div>
+    </div>
+    <div id="ambient-tint" class="absolute inset-0 transition-all duration-700"></div>
+  </div>
+  <div id="ambient-map-badge" class="hidden no-print fixed bottom-2 right-3 z-20 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/90 backdrop-blur border border-light-outline-variant text-[11px] font-medium text-light-on-surface-variant flex items-center gap-1.5 pointer-events-none"></div>
+
+  <!-- DEV MODE Banner (Hidden in PROD) -->
+  <div id="dev-banner" class="hidden no-print bg-amber-100 border-b border-amber-300 text-amber-900 text-center py-1.5 px-4 text-sm font-medium">
+    [DEV MODE] กำลังเชื่อมต่อสภาพแวดล้อมทดสอบ
+  </div>
+
+  <!-- Soft Version Update Banner -->
+  <div id="version-banner" class="hidden no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[92%] bg-light-surface-container-lowest border border-light-primary rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3">
+    <div class="text-sm">
+      <p class="font-semibold text-light-primary">มีเวอร์ชันใหม่พร้อมใช้งาน</p>
+      <p id="version-banner-text" class="text-xs text-light-on-surface-variant">กรุณาบันทึกงานค้างก่อนรีเฟรช</p>
+    </div>
+    <button id="btn-refresh-version" type="button" class="touch-target px-4 py-2 rounded-full bg-light-primary text-light-on-primary text-sm font-semibold whitespace-nowrap">อัปเดตและรีเฟรชทันที</button>
+  </div>
+
+  <!-- LOGIN GATEKEEPER SCREEN -->
+  <section id="login-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-md bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-2xl shadow-md p-6 md:p-8 flex flex-col gap-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold tracking-wider text-light-primary uppercase">PRIVATE MEMORY GALLERY</p>
+          <h1 id="login-brand-title" class="text-fluid-h1 font-bold text-light-on-surface mt-0.5">Family Archive</h1>
+          <p class="text-sm text-light-on-surface-variant">คลังภาพความทรงจำของครอบครัว</p>
+        </div>
+        <span id="login-health-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> กำลังตรวจระบบ...
+        </span>
+      </div>
+
+      <!-- GAS URL Setup Notice (shown only when GAS_URL is empty) -->
+      <div id="gas-setup-box" class="hidden rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 text-sm flex flex-col gap-2">
+        <p class="font-semibold text-light-primary">เชื่อมต่อ Google Apps Script Web App</p>
+        <p class="text-xs text-light-on-surface-variant">วางลิงก์ Web App URL จาก Google Apps Script (บันทึกเฉพาะเบราว์เซอร์นี้ หรือใส่ถาวรใน assets/config.js)</p>
+        <div class="flex gap-2">
+          <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border-light-outline-variant bg-white text-sm px-3 py-2">
+          <button id="btn-save-gas-url" type="button" class="touch-target px-4 rounded-xl bg-light-primary text-white text-sm font-semibold">เชื่อมต่อ</button>
+        </div>
+      </div>
+
+      <div id="login-health-alert" class="hidden rounded-xl bg-light-error-container text-red-900 p-3 text-xs leading-relaxed"></div>
+
+      <form id="login-form" class="flex flex-col gap-4">
+        <div>
+          <label class="block text-sm font-semibold mb-2">เลือกสมาชิกครอบครัว</label>
+          <div id="login-member-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label for="login-display-name" class="block text-sm font-semibold mb-1">ชื่อที่แสดงในระบบ (ใช้บันทึก Log &amp; เจ้าของภาพ)</label>
+          <input id="login-display-name" type="text" required maxlength="40" placeholder="เช่น พ่อ, แม่, ลูกชาย, ลูกสาว" class="w-full rounded-xl border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-sm">
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="login-password" class="block text-sm font-semibold">รหัสผ่านเข้าอัลบั้ม</label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-light-primary cursor-pointer select-none">
+              <input id="login-admin-mode" type="checkbox" class="rounded border-light-outline text-light-primary">
+              <span>เข้าสู่ระบบในฐานะ Admin</span>
+            </label>
+          </div>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="กรอกรหัสผ่านครอบครัว หรือรหัส Admin" class="w-full rounded-xl border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-sm">
+        </div>
+
+        <p id="login-error" class="hidden text-xs font-medium text-light-error"></p>
+
+        <button id="btn-login-submit" type="submit" class="touch-target w-full rounded-full bg-light-primary hover:bg-light-primary-container text-light-on-primary font-semibold py-3 px-6 transition-colors flex items-center justify-center gap-2">
+          <i data-lucide="lock-open" class="w-4 h-4"></i>
+          <span>เข้าสู่อัลบั้มครอบครัว</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL (Hidden until Authenticated) -->
+  <div id="app-shell" class="hidden relative z-10 min-h-screen flex flex-col justify-between overflow-x-hidden">
+    <!-- Minimal Shared Header -->
+    <header class="no-print w-full max-w-7xl mx-auto px-4 md:px-8 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="brand-home-btn" type="button" class="text-left group">
+          <span id="header-brand-title" class="text-2xl font-bold text-light-on-surface tracking-tight">Family Archive</span>
+          <span class="hidden sm:inline ml-2 text-xs text-light-on-surface-variant">บันทึกภาพความทรงจำครอบครัว</span>
+        </button>
+        <span id="header-health-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-light-surface-container-lowest/90 border border-light-outline-variant">🟢 พร้อมทำงาน</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="header-presence-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-light-surface-container-lowest/90 border border-light-outline-variant" title="ผู้ใช้งานที่กำลังออนไลน์">
+          <i data-lucide="users" class="w-3.5 h-3.5 text-light-primary"></i>
+          <span id="presence-text">ออนไลน์ 1 คน</span>
+        </span>
+
+        <span id="header-user-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-low border border-light-outline-variant">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-light-primary"></i>
+          <span id="current-user-label">-</span>
+        </span>
+
+        <button id="btn-bg-mode" type="button" class="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-lowest/95 border border-light-outline-variant hover:bg-light-surface-container-low" title="สลับโหมดพื้นหลัง แผนที่ GPS / สีสัน / เรียบง่าย">
+          <i data-lucide="map" class="w-3.5 h-3.5 text-light-primary"></i>
+          <span id="bg-mode-label" class="hidden lg:inline">พื้นหลัง: แผนที่+สีสัน</span>
+        </button>
+
+        <button id="btn-pull-latest" type="button" class="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container-low" title="ดึงข้อมูลล่าสุดจาก Google Sheet">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-light-primary"></i>
+          <span class="hidden md:inline">ดึงข้อมูลล่าสุด</span>
+        </button>
+
+        <button id="btn-admin-trigger" type="button" class="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container-low" title="โหมดผู้ดูแลระบบ (Admin)">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-light-primary"></i>
+          <span id="admin-btn-label">Admin</span>
+        </button>
+
+        <button id="btn-logout-open" type="button" class="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-error-container hover:text-red-900" title="ออกจากระบบ">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">ออก</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- New Photo Notification Pill -->
+    <div id="new-upload-banner" class="hidden no-print max-w-7xl w-full mx-auto px-4 md:px-8 mb-2">
+      <div class="rounded-2xl bg-light-surface-container-lowest/90 backdrop-blur border border-light-primary/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2 text-sm">
+          <i data-lucide="sparkles" class="w-4 h-4 text-light-primary"></i>
+          <span id="new-upload-banner-text" class="font-medium"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-view-new-photos" type="button" class="px-3.5 py-1.5 rounded-full bg-light-primary text-white text-xs font-semibold">เปิดดูภาพใหม่</button>
+          <button id="btn-dismiss-new-banner" type="button" class="px-2.5 py-1.5 rounded-full text-xs text-light-on-surface-variant hover:bg-light-surface-container-low">รับทราบ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT VIEWS -->
+    <main class="w-full max-w-7xl mx-auto px-4 md:px-8 pt-2 pb-28 flex-1">
+      <!-- VIEW 1: LANDING & BENTO DISPLAY -->
+      <section id="view-bento" class="flex flex-col gap-6"></section>
+
+      <!-- VIEW 2: UPLOAD & MULTI-USER QUEUE -->
+      <section id="view-upload" class="hidden flex flex-col gap-6"></section>
+
+      <!-- VIEW 3: CARD SLIDER DISPLAY -->
+      <section id="view-slider" class="hidden flex flex-col gap-5"></section>
+
+      <!-- VIEW 4: DASHBOARD SUMMARY & STORAGE QUOTA -->
+      <section id="view-dashboard" class="hidden flex flex-col gap-6"></section>
+    </main>
+
+    <!-- Floating Bottom Pill Navigation Dock (Terre Archive Signature) -->
+    <nav aria-label="เมนูหลัก" class="no-print fixed bottom-safe left-1/2 -translate-x-1/2 z-40">
+      <div class="flex items-center gap-1 p-1.5 rounded-full bg-light-surface-container-lowest/95 backdrop-blur border border-light-outline-variant shadow-lg">
+        <button type="button" data-nav="bento" class="nav-pill touch-target inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span class="whitespace-nowrap">หน้าแรก</span>
+        </button>
+        <button type="button" data-nav="upload" class="nav-pill touch-target inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <span class="whitespace-nowrap">อัปโหลด</span>
+        </button>
+        <button type="button" data-nav="slider" class="nav-pill touch-target inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors">
+          <i data-lucide="gallery-horizontal-end" class="w-4 h-4"></i>
+          <span class="whitespace-nowrap">สไลด์การ์ด</span>
+        </button>
+        <button type="button" data-nav="dashboard" class="nav-pill touch-target inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span class="whitespace-nowrap">สรุปผล</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- SHARED MODAL CONTAINER (Edit Photo, Admin Panel, Collision Lock, Logout Guard) -->
+  <div id="modal-root" class="hidden no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-card" class="w-full max-w-2xl bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl shadow-xl p-5 md:p-6 max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- TOAST NOTIFICATION STACK -->
+  <div id="toast-root" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[90%] pointer-events-none"></div>
+
+  <!-- A4 PRINT DOCUMENT CONTAINER -->
+  <section id="print-a4-root" class="print-only"></section>
+
+  <!-- MODULAR SCRIPTS (Cache-Busted) -->
+  <script src="assets/config.js?v=1.2.1"></script>
+  <script src="assets/api.js?v=1.2.1"></script>
+  <script src="assets/exif-gps.js?v=1.2.1"></script>
+  <script src="assets/bg-engine.js?v=1.2.2"></script>
+  <script src="assets/guard.js?v=1.2.1"></script>
+  <script src="assets/ui-bento.js?v=1.2.1"></script>
+  <script src="assets/ui-upload.js?v=1.2.1"></script>
+  <script src="assets/ui-slider.js?v=1.2.1"></script>
+  <script src="assets/ui-dashboard.js?v=1.2.1"></script>
+  <script src="assets/ui-share.js?v=1.2.1"></script>
+  <script src="assets/ui-admin.js?v=1.2.1"></script>
+  <script src="assets/app.js?v=1.2.1"></script>
+</body>
+</html>
