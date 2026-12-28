@@ -1,15 +1,16 @@
 /**
- * Family Archive — Landing & Bento Display View (ui-bento.js)
- * Terre Archive Editorial Split Hero + Asymmetric Bento Grid + 7-Axis Grouping
+ * Family Archive — High-Contrast Flat Bento Home View (ui-bento.js)
+ * Skills: bento-grid-ui (4-col Flat Widgets, Carbon Dark vs Crisp White, Pill Chips)
+ * Preserves 100% existing features: 7-Axis Grouping, Quick Inline Caption, Share, RBAC Option A
  */
 (function (global) {
   'use strict';
 
   const state = {
     familyFilter: 'ALL',
-    groupAxis: 'province_or_city', // province_or_city | trip_name | place_name | country | biome_theme | tags
+    groupAxis: 'province_or_city',
     selectedBucket: 'ALL',
-    sortOrder: 'DESC', // taken_at DESC | ASC
+    sortOrder: 'DESC',
     onlyNew: false,
     page: 1
   };
@@ -33,9 +34,7 @@
       const parts = (axis === 'tags' && raw)
         ? raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean)
         : [raw || 'ไม่ระบุ'];
-      parts.forEach(function (k) {
-        counts[k] = (counts[k] || 0) + 1;
-      });
+      parts.forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
     });
     return Object.keys(counts)
       .map(function (k) { return { key: k, count: counts[k] }; })
@@ -83,15 +82,18 @@
 
     if (!photos || photos.length === 0) {
       root.innerHTML =
-        '<div class="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-8 md:p-12 text-center flex flex-col items-center gap-4">' +
-          '<div class="w-16 h-16 rounded-full bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center text-light-primary">' +
-            '<i data-lucide="camera" class="w-8 h-8"></i>' +
+        '<div class="bento-grid">' +
+          '<div class="bento-card dark bento-span-2 gap-4">' +
+            '<span class="inline-flex items-center gap-1.5 text-xs font-bold text-bento-green uppercase"><span class="w-2 h-2 rounded-full bg-bento-green"></span> READY TO ARCHIVE</span>' +
+            '<h2 class="text-fluid-display font-bold text-white">ยังไม่มีภาพใน Family Archive</h2>' +
+            '<p class="text-sm text-slate-300">เริ่มต้นเก็บความทรงจำแรกของครอบครัว ระบบจะย่อภาพ อ่านพิกัดสถานที่จาก EXIF และจัดเก็บใน Google Drive อัตโนมัติ</p>' +
+            '<div><button type="button" data-go-upload="1" class="touch-target inline-flex items-center gap-2 px-6 py-3 rounded-full bg-bento-coral text-white font-bold text-sm"><i data-lucide="cloud-upload" class="w-4 h-4"></i><span>อัปโหลดภาพแรกของครอบครัว</span></button></div>' +
           '</div>' +
-          '<h2 class="text-fluid-h1 font-bold">ยังไม่มีภาพใน Family Archive</h2>' +
-          '<p class="text-sm text-light-on-surface-variant max-w-md">เริ่มต้นเก็บความทรงจำแรกของครอบครัวได้เลย ระบบจะย่อภาพ อ่านพิกัดสถานที่จาก EXIF และจัดเก็บใน Google Drive อย่างเป็นระเบียบอัตโนมัติ</p>' +
-          '<button type="button" data-go-upload="1" class="touch-target inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary hover:bg-light-primary-container text-white font-semibold">' +
-            '<i data-lucide="cloud-upload" class="w-4 h-4"></i><span>อัปโหลดภาพแรกของครอบครัว</span>' +
-          '</button>' +
+          '<div class="bento-card light bento-span-2 items-center justify-center text-center gap-3 min-h-56">' +
+            '<div class="w-16 h-16 rounded-full bento-soft-box flex items-center justify-center"><i data-lucide="camera" class="w-7 h-7 text-bento-coral"></i></div>' +
+            '<p class="font-bold">รองรับภาพจาก iPhone (.HEIC) และ JPG/PNG/WebP</p>' +
+            '<p class="text-xs bento-muted max-w-sm">ใส่คำบรรยายแยกทีละรูป เลือกกลุ่ม พ่อ แม่ ลูกชาย ลูกสาว และแชร์เข้า LINE / Email ได้ทันที</p>' +
+          '</div>' +
         '</div>';
       bindEmptyEvents(root);
       refreshIcons();
@@ -119,81 +121,76 @@
       global.AppMain.setAmbientBackdrop(global.AppApi.getThumbUrl(lead.drive_file_id, 1200), lead.dominant_color, lead);
     }
 
-    // New uploads spotlight (Polaroid stack)
     const newPhotos = lastSeenIso
       ? photos.filter(function (p) { return String(p.created_at || '') > lastSeenIso; }).slice(0, 4)
       : [];
 
     const familyChipsHtml =
-      '<button type="button" data-fam="ALL" class="touch-target px-4 py-1.5 rounded-full text-sm font-semibold border transition-colors ' +
-        (state.familyFilter === 'ALL' ? 'bg-light-primary text-white border-light-primary' : 'bg-light-surface-container-lowest border-light-outline-variant hover:bg-light-surface-container-low') +
-      '">ทุกคน (' + fmtNum(photos.length) + ')</button>' +
+      '<button type="button" data-fam="ALL" class="bento-chip text-xs ' +
+        (state.familyFilter === 'ALL' ? 'bento-chip-active' : 'bento-chip-idle') +
+      '">ทุกคน <span class="kpi-num ml-1 opacity-80">' + fmtNum(photos.length) + '</span></button>' +
       familyGroups.map(function (g) {
-        const active = state.familyFilter === g;
-        return '<button type="button" data-fam="' + esc(g) + '" class="touch-target px-4 py-1.5 rounded-full text-sm font-semibold border transition-colors ' +
-          (active ? 'bg-light-primary text-white border-light-primary' : 'bg-light-surface-container-lowest border-light-outline-variant hover:bg-light-surface-container-low') +
+        return '<button type="button" data-fam="' + esc(g) + '" class="bento-chip text-xs ' +
+          (state.familyFilter === g ? 'bento-chip-active' : 'bento-chip-idle') +
         '">' + esc(g) + '</button>';
       }).join('');
 
     const bucketChipsHtml =
-      '<button type="button" data-bucket="ALL" class="touch-target px-3.5 py-1.5 rounded-full text-xs font-semibold border ' +
-        (state.selectedBucket === 'ALL' ? 'bg-light-secondary text-white border-light-secondary' : 'bg-light-surface-container-lowest border-light-outline-variant hover:bg-light-surface-container-low') +
-      '">ทั้งหมด (' + fmtNum(familyFiltered.length) + ')</button>' +
+      '<button type="button" data-bucket="ALL" class="bento-chip text-xs ' +
+        (state.selectedBucket === 'ALL' ? 'bento-chip-accent' : 'bento-chip-idle') +
+      '">ทั้งหมด <span class="kpi-num ml-1">' + fmtNum(familyFiltered.length) + '</span></button>' +
       buckets.slice(0, 12).map(function (b) {
-        const active = state.selectedBucket === b.key;
         const label = state.groupAxis === 'biome_theme' ? (global.AppConfig.BIOME_LABELS[b.key] || b.key) : b.key;
-        return '<button type="button" data-bucket="' + esc(b.key) + '" class="touch-target px-3.5 py-1.5 rounded-full text-xs font-semibold border ' +
-          (active ? 'bg-light-secondary text-white border-light-secondary' : 'bg-light-surface-container-lowest border-light-outline-variant hover:bg-light-surface-container-low') +
-        '">' + esc(label) + ' · ' + fmtNum(b.count) + '</button>';
+        return '<button type="button" data-bucket="' + esc(b.key) + '" class="bento-chip text-xs ' +
+          (state.selectedBucket === b.key ? 'bento-chip-accent' : 'bento-chip-idle') +
+        '">' + esc(label) + ' <span class="kpi-num ml-1 opacity-80">' + fmtNum(b.count) + '</span></button>';
       }).join('');
 
     const heroTitle = state.selectedBucket !== 'ALL'
       ? (state.groupAxis === 'biome_theme' ? (global.AppConfig.BIOME_LABELS[state.selectedBucket] || state.selectedBucket) : state.selectedBucket)
       : (state.familyFilter !== 'ALL' ? 'อัลบั้ม: ' + state.familyFilter : (lead.province_or_city || lead.trip_name || 'ความทรงจำครอบครัว'));
 
-    const heroMeta = (lead.latitude && lead.longitude ? lead.latitude + '°, ' + lead.longitude + '° · ' : '') +
-      fmtNum(visible.length) + ' ภาพ · ' + fmtNum(totalKb / 1024, 2) + ' MB';
+    const heroCoords = (lead.latitude && lead.longitude ? lead.latitude + '°, ' + lead.longitude + '°' : (lead.country || 'FAMILY ARCHIVE'));
 
-    // Pagination for gallery grid (>36 items)
     const pageSize = global.AppConfig.PAGE_SIZE || 36;
     const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
     if (state.page > totalPages) state.page = totalPages;
     const pageSlice = visible.slice((state.page - 1) * pageSize, state.page * pageSize);
 
     root.innerHTML =
-      // Filter Bar (Family Group + 6-Axis Switcher)
-      '<section class="rounded-2xl bg-light-surface-container-lowest/90 border border-light-outline-variant p-4 flex flex-col gap-3">' +
+      // Bento Filter Module (Flat White Card)
+      '<section class="bento-card light gap-3">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-light-on-surface-variant">สมาชิก:</span>' + familyChipsHtml + '</div>' +
-          '<div class="flex items-center gap-2">' +
-            '<select id="bento-axis-select" aria-label="จัดกลุ่มตาม" class="rounded-full border-light-outline-variant bg-light-surface text-xs font-semibold py-2 px-3">' +
+          '<div class="flex flex-wrap items-center gap-2">' + familyChipsHtml + '</div>' +
+          '<div class="flex items-center gap-2 flex-wrap">' +
+            '<select id="bento-axis-select" aria-label="จัดกลุ่มตาม" class="bento-input !rounded-full text-xs font-semibold py-2 px-4">' +
               ['province_or_city', 'trip_name', 'place_name', 'country', 'biome_theme', 'tags'].map(function (ax) {
                 return '<option value="' + ax + '"' + (state.groupAxis === ax ? ' selected' : '') + '>จัดกลุ่ม: ' + getAxisLabel(ax) + '</option>';
               }).join('') +
             '</select>' +
-            '<button id="bento-sort-btn" type="button" class="touch-target px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-xs font-semibold">' +
+            '<button id="bento-sort-btn" type="button" class="bento-chip bento-chip-idle text-xs">' +
               (state.sortOrder === 'DESC' ? 'ถ่ายล่าสุดก่อน ↓' : 'เรียงตามเวลา ↑') +
             '</button>' +
           '</div>' +
         '</div>' +
-        '<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-light-outline-variant/50">' + bucketChipsHtml + '</div>' +
+        '<div class="flex flex-wrap items-center gap-2 pt-2">' + bucketChipsHtml + '</div>' +
       '</section>' +
 
-      // Spotlight Polaroid Strip if new uploads exist
-      (newPhotos.length ? buildPolaroidStrip(newPhotos) : '') +
+      // Just Added Strip (when newer uploads exist)
+      (newPhotos.length ? buildJustAddedStrip(newPhotos) : '') +
 
-      // Terre Archive Split Editorial Hero + Asymmetric Bento Grid
-      (visible.length ? buildHeroBento(heroTitle, heroMeta, lead, second, third, visible.length, totalKb) :
-        '<div class="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-8 text-center text-sm text-light-on-surface-variant">ไม่พบภาพในตัวกรองที่เลือก ลองเปลี่ยนกลุ่มสมาชิกหรือตัวกรองด้านบน</div>') +
+      // 4-Column High-Contrast Flat Bento Hero Showcase
+      (visible.length ? buildHeroBento(heroTitle, heroCoords, lead, second, third, visible.length, totalKb) :
+        '<div class="bento-card light text-center py-10 text-sm bento-muted">ไม่พบภาพในตัวกรองที่เลือก ลองเปลี่ยนสมาชิกหรือหมวดหมู่ด้านบน</div>') +
 
-      // Full Gallery Grid with RBAC Edit/Delete Buttons
+      // Full Gallery Bento Cards
       (pageSlice.length ? (
-        '<section class="flex flex-col gap-3">' +
-          '<div class="flex items-center justify-between">' +
-            '<h2 class="text-lg font-bold">ภาพทั้งหมดในมุมมองนี้ (' + fmtNum(visible.length) + ' ภาพ)</h2>' +
-            (state.onlyNew ? '<button id="bento-clear-new" type="button" class="text-xs font-semibold text-light-primary underline">แสดงภาพทั้งหมด</button>' : '') +
+        '<section class="flex flex-col gap-4 pt-2">' +
+          '<div class="flex items-center justify-between px-1">' +
+            '<h2 class="text-lg font-bold">แกลเลอรีทั้งหมด <span class="kpi-num text-bento-coral ml-1">' + fmtNum(visible.length) + '</span> <span class="text-sm font-normal bento-muted">ภาพ</span></h2>' +
+            (state.onlyNew ? '<button id="bento-clear-new" type="button" class="bento-chip bento-chip-accent text-xs">แสดงภาพทั้งหมด</button>' : '') +
           '</div>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">' +
+          '<div class="bento-grid">' +
             pageSlice.map(function (p) { return buildPhotoCard(p, session, lastSeenIso); }).join('') +
           '</div>' +
           (totalPages > 1 ? buildPagination(state.page, totalPages) : '') +
@@ -204,94 +201,102 @@
     refreshIcons();
   }
 
-  function buildPolaroidStrip(newPhotos) {
+  function buildJustAddedStrip(newPhotos) {
     const esc = global.AppApi.escapeHtml;
-    return '<section class="rounded-2xl bg-light-surface-container-low/90 border border-light-primary/30 p-4 flex flex-col gap-3">' +
+    return '<section class="bento-card dark gap-3">' +
       '<div class="flex items-center justify-between">' +
-        '<span class="text-sm font-bold text-light-primary flex items-center gap-1.5"><i data-lucide="sparkles" class="w-4 h-4"></i> เพิ่งอัปโหลดล่าสุด (Just Added)</span>' +
-        '<span class="text-xs text-light-on-surface-variant">+' + newPhotos.length + ' ภาพใหม่</span>' +
+        '<span class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-bento-green"></span> เพิ่งอัปโหลดล่าสุด (Just Added)</span>' +
+        '<span class="kpi-num text-xs px-3 py-1 rounded-full bg-bento-coral text-white font-bold">+' + newPhotos.length + ' NEW</span>' +
       '</div>' +
       '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
-        newPhotos.map(function (p, i) {
-          const rot = i % 2 === 0 ? '-rotate-1' : 'rotate-1';
-          return '<button type="button" data-open-slider="' + esc(p.id) + '" class="polaroid-card ' + rot + ' text-left bg-white p-2 rounded-lg border border-light-outline-variant shadow-sm">' +
-            '<div class="h-28 rounded overflow-hidden bg-light-surface-container-low"><img src="' + esc(global.AppApi.getThumbUrl(p.drive_file_id, 400)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(p.drive_file_id) + '\')"></div>' +
-            '<p class="text-xs font-semibold truncate mt-1.5">' + esc(p.caption || p.province_or_city || 'ภาพใหม่') + '</p>' +
-            '<p class="text-[11px] text-light-on-surface-variant truncate">' + esc(p.uploaded_by || '') + ' · ' + esc(global.AppApi.formatDateDisplay(p.taken_at)) + '</p>' +
+        newPhotos.map(function (p) {
+          return '<button type="button" data-open-slider="' + esc(p.id) + '" class="text-left bg-white/10 hover:bg-white/15 p-2 rounded-[20px] transition-colors">' +
+            '<div class="h-28 rounded-[14px] overflow-hidden bg-black/20"><img src="' + esc(global.AppApi.getThumbUrl(p.drive_file_id, 400)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(p.drive_file_id) + '\')"></div>' +
+            '<p class="text-xs font-bold text-white truncate mt-2 px-1">' + esc(p.caption || p.province_or_city || 'ภาพใหม่') + '</p>' +
+            '<p class="text-[11px] text-slate-300 truncate px-1">' + esc(p.uploaded_by || '') + ' · ' + esc(global.AppApi.formatDateDisplay(p.taken_at)) + '</p>' +
           '</button>';
         }).join('') +
       '</div>' +
     '</section>';
   }
 
-  function buildHeroBento(heroTitle, heroMeta, lead, second, third, count, totalKb) {
+  function buildHeroBento(heroTitle, heroCoords, lead, second, third, count, totalKb) {
     const esc = global.AppApi.escapeHtml;
     const fmtNum = global.AppApi.formatNumber;
-    return '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">' +
-      '<section class="lg:col-span-5 flex flex-col gap-5">' +
+    return '<div class="bento-grid">' +
+      // Tile 1: Carbon Dark Editorial Hero Widget (col-span-2)
+      '<section class="bento-card dark bento-span-2 gap-5">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="kpi-num text-xs font-semibold text-bento-green uppercase tracking-wide">' + esc(heroCoords) + '</span>' +
+          '<span class="kpi-num text-xs px-3 py-1 rounded-full bg-white/10 text-slate-200">' + fmtNum(count) + ' PHOTOS</span>' +
+        '</div>' +
         '<div class="flex flex-col gap-2">' +
-          '<span class="text-xs font-semibold text-light-primary tracking-wide uppercase">' + esc(heroMeta) + '</span>' +
-          '<h1 class="text-fluid-display font-bold text-light-on-surface">' + esc(heroTitle) + '</h1>' +
-          '<p class="text-sm md:text-base text-light-on-surface-variant">' + esc(lead.caption || 'บันทึกความทรงจำการเดินทางและช่วงเวลาสำคัญของครอบครัวในโทนสีอบอุ่น') + '</p>' +
+          '<h1 class="text-fluid-display font-bold text-white">' + esc(heroTitle) + '</h1>' +
+          '<p class="text-sm text-slate-300 line-clamp-2">' + esc(lead.caption || 'บันทึกความทรงจำการเดินทางและช่วงเวลาสำคัญของครอบครัว') + '</p>' +
         '</div>' +
-        '<div class="flex flex-wrap items-center gap-3">' +
-          '<button type="button" data-open-slider="' + esc(lead.id) + '" class="touch-target inline-flex items-center gap-2 px-6 py-3 rounded-full bg-light-primary hover:bg-light-primary-container text-white text-sm font-semibold">' +
-            '<i data-lucide="gallery-horizontal-end" class="w-4 h-4"></i><span>เปิดดูแบบสไลด์การ์ด</span>' +
+        '<div class="flex flex-wrap items-center gap-2.5">' +
+          '<button type="button" data-open-slider="' + esc(lead.id) + '" class="touch-target inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-bento-coral hover:opacity-95 text-white text-sm font-bold">' +
+            '<i data-lucide="gallery-horizontal-end" class="w-4 h-4"></i><span>เปิดสไลด์การ์ด</span>' +
           '</button>' +
-          '<button type="button" data-go-upload="1" class="touch-target inline-flex items-center gap-2 px-5 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container-low text-sm font-semibold">' +
-            '<i data-lucide="image-plus" class="w-4 h-4 text-light-primary"></i><span>อัปโหลดภาพเพิ่ม</span>' +
+          '<button type="button" data-go-upload="1" class="touch-target inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-white text-sm font-semibold">' +
+            '<i data-lucide="image-plus" class="w-4 h-4 text-bento-green"></i><span>อัปโหลดเพิ่ม</span>' +
           '</button>' +
-          '<button type="button" id="btn-print-bento-a4" class="touch-target inline-flex items-center gap-2 px-4 py-3 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container-low text-sm font-semibold">' +
-            '<i data-lucide="printer" class="w-4 h-4 text-light-primary"></i><span>พิมพ์ A4</span>' +
+          '<button type="button" id="btn-print-bento-a4" class="touch-target inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-semibold">' +
+            '<i data-lucide="printer" class="w-4 h-4"></i><span>พิมพ์ A4</span>' +
           '</button>' +
         '</div>' +
       '</section>' +
 
-      '<section aria-label="Bento Photo Display" class="lg:col-span-7 grid grid-cols-1 md:grid-cols-6 gap-4 items-stretch">' +
-        // Large Feature Bento Tile
-        '<button type="button" data-open-slider="' + esc(lead.id) + '" class="md:col-span-4 text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-2.5 flex flex-col gap-2 hover:-translate-y-0.5 transition-transform">' +
-          '<div class="w-full h-60 rounded-lg overflow-hidden bg-light-surface-container-low">' +
-            '<img src="' + esc(global.AppApi.getThumbUrl(lead.drive_file_id, 900)) + '" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(lead.drive_file_id) + '\')">' +
-          '</div>' +
-          '<div class="flex items-baseline justify-between gap-2 px-1">' +
-            '<span class="font-semibold text-sm truncate">' + esc(lead.caption || lead.place_name || 'ภาพเด่น') + '</span>' +
-            '<span class="text-xs text-light-on-surface-variant shrink-0">' + esc(lead.family_group || '') + '</span>' +
-          '</div>' +
-        '</button>' +
-
-        // Tall Portrait Tile
-        (second ? (
-          '<button type="button" data-open-slider="' + esc(second.id) + '" class="md:col-span-2 text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-2.5 flex flex-col gap-2 hover:-translate-y-0.5 transition-transform">' +
-            '<div class="w-full h-60 rounded-lg overflow-hidden bg-light-surface-container-low">' +
-              '<img src="' + esc(global.AppApi.getThumbUrl(second.drive_file_id, 600)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(second.drive_file_id) + '\')">' +
-            '</div>' +
-            '<span class="font-semibold text-sm truncate px-1">' + esc(second.caption || second.province_or_city || 'ภาพที่ 2') + '</span>' +
-          '</button>'
-        ) : (
-          '<div class="md:col-span-2 bg-light-surface-container-low border border-dashed border-light-outline-variant rounded-xl p-4 flex flex-col items-center justify-center text-center text-xs text-light-on-surface-variant">อัปโหลดภาพเพิ่มเพื่อเติมเต็ม Bento Grid</div>'
-        )) +
-
-        // Warm Editorial Stat Tile
-        '<div class="md:col-span-2 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 flex flex-col justify-between gap-3">' +
-          '<span class="text-xs font-semibold text-light-on-surface-variant uppercase tracking-wide">BENTO COLLECTION</span>' +
-          '<div>' +
-            '<p class="text-3xl font-bold text-light-primary">' + fmtNum(count) + ' ภาพ</p>' +
-            '<p class="text-xs text-light-on-surface-variant mt-1">ขนาดรวม ' + fmtNum(totalKb / 1024, 2) + ' MB</p>' +
-          '</div>' +
+      // Tile 2: Large Crisp White Feature Photo Widget (col-span-2)
+      '<button type="button" data-open-slider="' + esc(lead.id) + '" class="bento-card light bento-span-2 !p-3 text-left gap-2.5 hover:-translate-y-0.5">' +
+        '<div class="w-full h-64 rounded-[20px] overflow-hidden bento-soft-box">' +
+          '<img src="' + esc(global.AppApi.getThumbUrl(lead.drive_file_id, 900)) + '" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(lead.drive_file_id) + '\')">' +
         '</div>' +
+        '<div class="flex items-center justify-between gap-2 px-2">' +
+          '<span class="font-bold text-sm truncate">' + esc(lead.caption || lead.place_name || 'ภาพเด่นประจำกลุ่ม') + '</span>' +
+          '<span class="px-3 py-1 rounded-full bento-soft-box text-xs font-semibold shrink-0">' + esc(lead.family_group || 'ครอบครัว') + '</span>' +
+        '</div>' +
+      '</button>' +
 
-        // Secondary Wide Tile
-        '<button type="button" data-open-slider="' + esc((third || lead).id) + '" class="md:col-span-4 text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-2.5 flex flex-col sm:flex-row items-center gap-3 hover:-translate-y-0.5 transition-transform">' +
-          '<div class="w-full sm:w-40 h-28 rounded-lg overflow-hidden bg-light-surface-container-low shrink-0">' +
-            '<img src="' + esc(global.AppApi.getThumbUrl((third || lead).drive_file_id, 600)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc((third || lead).drive_file_id) + '\')">' +
+      // Tile 3: Second Photo Widget (col-span-1)
+      (second ? (
+        '<button type="button" data-open-slider="' + esc(second.id) + '" class="bento-card light !p-3 text-left gap-2 hover:-translate-y-0.5">' +
+          '<div class="w-full h-44 rounded-[20px] overflow-hidden bento-soft-box">' +
+            '<img src="' + esc(global.AppApi.getThumbUrl(second.drive_file_id, 600)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(second.drive_file_id) + '\')">' +
           '</div>' +
-          '<div class="flex flex-col gap-1 px-1">' +
-            '<span class="text-xs font-semibold text-light-primary">โหมดการ์ดสไลด์</span>' +
-            '<span class="font-semibold text-sm">เลื่อนชมภาพถ่ายแบบเต็มตา</span>' +
-            '<span class="text-xs text-light-on-surface-variant">พร้อมพื้นหลังไดนามิกและโหมด TV Cinema</span>' +
-          '</div>' +
-        '</button>' +
-      '</section>' +
+          '<span class="font-bold text-xs truncate px-2">' + esc(second.caption || second.province_or_city || 'ภาพล่าสุด') + '</span>' +
+        '</button>'
+      ) : (
+        '<div class="bento-card light items-center justify-center text-center text-xs bento-muted">อัปโหลดภาพเพิ่มเพื่อแสดงในช่องนี้</div>'
+      )) +
+
+      // Tile 4: High-Contrast Carbon Dark Collection Stat Widget (col-span-1)
+      '<div class="bento-card dark gap-3">' +
+        '<div class="flex items-center justify-between">' +
+          '<span class="text-[11px] font-bold tracking-wider uppercase text-slate-400">COLLECTION</span>' +
+          '<span class="w-2.5 h-2.5 rounded-full bg-bento-green"></span>' +
+        '</div>' +
+        '<div>' +
+          '<p class="kpi-num text-3xl font-bold text-white">' + fmtNum(count) + '</p>' +
+          '<p class="text-xs text-slate-300 mt-0.5">ภาพในมุมมองนี้</p>' +
+        '</div>' +
+        '<div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">' +
+          '<span class="text-slate-400">ความจุรวม</span>' +
+          '<span class="kpi-num font-bold text-bento-green">' + fmtNum(totalKb / 1024, 2) + ' MB</span>' +
+        '</div>' +
+      '</div>' +
+
+      // Tile 5: Wide Slider Invite Widget (col-span-2)
+      '<button type="button" data-open-slider="' + esc((third || lead).id) + '" class="bento-card light bento-span-2 !p-3 !flex-row items-center gap-4 text-left hover:-translate-y-0.5">' +
+        '<div class="w-32 sm:w-44 h-36 rounded-[20px] overflow-hidden bento-soft-box shrink-0">' +
+          '<img src="' + esc(global.AppApi.getThumbUrl((third || lead).drive_file_id, 600)) + '" loading="lazy" alt="" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc((third || lead).drive_file_id) + '\')">' +
+        '</div>' +
+        '<div class="flex flex-col gap-1.5 pr-2 min-w-0">' +
+          '<span class="text-xs font-bold text-bento-coral uppercase">CARD SLIDER &amp; TV MODE</span>' +
+          '<span class="font-bold text-base">ชมภาพถ่ายแบบเต็มตา</span>' +
+          '<span class="text-xs bento-muted">เลื่อนดูภาพพร้อมแผนที่ GPS เปลี่ยนตามสถานที่ และเปิดโหมด TV Cinema ขึ้นจอใหญ่ได้ทันที</span>' +
+        '</div>' +
+      '</button>' +
     '</div>';
   }
 
@@ -301,29 +306,29 @@
     const editable = canEditPhoto(photo, session);
     const fav = photo.is_favorite === true || String(photo.is_favorite).toLowerCase() === 'true';
 
-    return '<article data-card-id="' + esc(photo.id) + '" data-card-color="' + esc(photo.dominant_color || '#924700') + '" class="photo-card bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-xl p-2.5 flex flex-col gap-2 transition-transform hover:-translate-y-0.5 ' + (isNew ? 'new-photo-shimmer' : '') + '">' +
-      '<div class="relative w-full h-48 rounded-lg overflow-hidden bg-light-surface-container-low cursor-pointer" data-open-slider="' + esc(photo.id) + '">' +
+    return '<article data-card-id="' + esc(photo.id) + '" data-card-color="' + esc(photo.dominant_color || '#6360E8') + '" class="photo-card bento-card light !p-3 gap-2.5 hover:-translate-y-0.5 ' + (isNew ? 'new-photo-shimmer' : '') + '">' +
+      '<div class="relative w-full h-48 rounded-[18px] overflow-hidden bento-soft-box cursor-pointer" data-open-slider="' + esc(photo.id) + '">' +
         '<img src="' + esc(global.AppApi.getThumbUrl(photo.drive_file_id, 600)) + '" loading="lazy" alt="' + esc(photo.caption || '') + '" class="w-full h-full object-cover" onerror="window.AppApi.handleImgFallback(this,\'' + esc(photo.drive_file_id) + '\')">' +
-        (isNew ? '<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-light-primary text-white text-[11px] font-bold">NEW</span>' : '') +
-        '<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/55 text-white text-[11px]">' + esc(photo.province_or_city || photo.place_name || 'ทั่วไป') + '</span>' +
+        (isNew ? '<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-bento-coral text-white text-[11px] font-bold">NEW</span>' : '') +
+        '<span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-bento-dark/80 text-white text-[11px] font-medium">' + esc(photo.province_or_city || photo.place_name || 'ทั่วไป') + '</span>' +
       '</div>' +
       '<div class="flex flex-col gap-1 px-1 flex-1">' +
         '<div class="flex items-center justify-between gap-1" data-cap-wrap="' + esc(photo.id) + '">' +
-          '<p class="font-semibold text-sm line-clamp-1">' + esc(photo.caption || photo.place_name || photo.province_or_city || photo.trip_name || 'ความทรงจำครอบครัว') + '</p>' +
-          (editable ? '<button type="button" data-qcap-id="' + esc(photo.id) + '" class="shrink-0 text-light-on-surface-variant hover:text-light-primary p-1" title="แก้คำบรรยายด่วน"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>' : '') +
+          '<p class="font-bold text-sm line-clamp-1">' + esc(photo.caption || photo.place_name || photo.province_or_city || photo.trip_name || 'ความทรงจำครอบครัว') + '</p>' +
+          (editable ? '<button type="button" data-qcap-id="' + esc(photo.id) + '" aria-label="แก้คำบรรยายด่วน" class="shrink-0 bento-muted hover:text-bento-coral p-1" title="แก้คำบรรยายด่วน"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>' : '') +
         '</div>' +
-        '<p class="text-xs text-light-on-surface-variant">' + esc(global.AppApi.formatDateDisplay(photo.taken_at)) + ' · ' + esc(photo.family_group || 'ครอบครัว') + '</p>' +
-        '<p class="text-[11px] text-light-on-surface-variant">โดย ' + esc(photo.uploaded_by || '-') + ' (' + global.AppApi.formatNumber(photo.file_size_kb || 0, 0) + ' KB)</p>' +
+        '<p class="text-xs bento-muted">' + esc(global.AppApi.formatDateDisplay(photo.taken_at)) + ' · ' + esc(photo.family_group || 'ครอบครัว') + '</p>' +
+        '<p class="text-[11px] bento-muted">โดย ' + esc(photo.uploaded_by || '-') + ' <span class="kpi-num">(' + global.AppApi.formatNumber(photo.file_size_kb || 0, 0) + ' KB)</span></p>' +
       '</div>' +
-      '<div class="flex items-center justify-between pt-1.5 border-t border-light-outline-variant/50">' +
-        '<button type="button" data-fav-id="' + esc(photo.id) + '" class="touch-target px-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 ' + (fav ? 'text-red-600' : 'text-light-on-surface-variant hover:text-light-primary') + '">' +
-          '<i data-lucide="heart" class="w-4 h-4' + (fav ? ' fill-red-500' : '') + '"></i><span>' + (fav ? 'โปรด' : '') + '</span>' +
+      '<div class="flex items-center justify-between pt-2">' +
+        '<button type="button" data-fav-id="' + esc(photo.id) + '" aria-label="รายการโปรด" class="touch-target px-3 rounded-full bento-soft-box text-xs font-semibold inline-flex items-center gap-1 ' + (fav ? 'text-bento-coral' : 'bento-muted hover:text-bento-coral') + '">' +
+          '<i data-lucide="heart" class="w-4 h-4' + (fav ? ' fill-current' : '') + '"></i><span>' + (fav ? 'โปรด' : '') + '</span>' +
         '</button>' +
         '<div class="flex items-center gap-1">' +
-          '<button type="button" data-share-id="' + esc(photo.id) + '" class="touch-target px-2.5 rounded-full text-xs font-semibold text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-low inline-flex items-center gap-1" title="แชร์ LINE / Email / ดาวน์โหลด"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>' +
+          '<button type="button" data-share-id="' + esc(photo.id) + '" aria-label="แชร์ภาพ" class="touch-target px-2.5 rounded-full bento-soft-box text-xs font-semibold inline-flex items-center justify-center hover:text-bento-indigo" title="แชร์ LINE / Email / ดาวน์โหลด"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>' +
           (editable ? (
-            '<button type="button" data-edit-id="' + esc(photo.id) + '" class="touch-target px-2.5 rounded-full text-xs font-semibold text-light-primary hover:bg-light-surface-container-low inline-flex items-center gap-1" title="แก้ไขข้อมูล"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>แก้</span></button>' +
-            '<button type="button" data-del-id="' + esc(photo.id) + '" class="touch-target px-2.5 rounded-full text-xs font-semibold text-light-error hover:bg-red-50 inline-flex items-center gap-1" title="ย้ายลงถังขยะ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>'
+            '<button type="button" data-edit-id="' + esc(photo.id) + '" aria-label="แก้ไขข้อมูลภาพ" class="touch-target px-3 rounded-full bento-soft-box text-xs font-semibold hover:text-bento-indigo inline-flex items-center gap-1" title="แก้ไขข้อมูล"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>แก้</span></button>' +
+            '<button type="button" data-del-id="' + esc(photo.id) + '" aria-label="ย้ายลงถังขยะ" class="touch-target px-2.5 rounded-full bento-soft-box text-xs font-semibold text-red-600 inline-flex items-center justify-center" title="ย้ายลงถังขยะ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>'
           ) : '') +
         '</div>' +
       '</div>' +
@@ -332,9 +337,9 @@
 
   function buildPagination(page, totalPages) {
     return '<div class="flex items-center justify-center gap-3 pt-2">' +
-      '<button type="button" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + ' class="touch-target px-4 py-2 rounded-full border border-light-outline-variant bg-white text-sm font-semibold disabled:opacity-40">ก่อนหน้า</button>' +
-      '<span class="text-sm font-semibold">หน้า ' + page + ' / ' + totalPages + '</span>' +
-      '<button type="button" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + ' class="touch-target px-4 py-2 rounded-full border border-light-outline-variant bg-white text-sm font-semibold disabled:opacity-40">ถัดไป</button>' +
+      '<button type="button" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + ' class="bento-chip bento-surface-pill text-sm disabled:opacity-40">ก่อนหน้า</button>' +
+      '<span class="kpi-num text-sm font-bold px-4 py-2 rounded-full bento-surface-pill">' + page + ' / ' + totalPages + '</span>' +
+      '<button type="button" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + ' class="bento-chip bento-surface-pill text-sm disabled:opacity-40">ถัดไป</button>' +
     '</div>';
   }
 
@@ -407,9 +412,9 @@
         if (!target || !wrap) return;
         const esc = global.AppApi.escapeHtml;
         wrap.innerHTML =
-          '<input type="text" data-qcap-inp="' + esc(id) + '" value="' + esc(target.caption || '') + '" placeholder="พิมพ์คำบรรยายภาพ..." class="flex-1 min-w-0 rounded-lg border-light-primary bg-light-surface text-xs px-2 py-1">' +
-          '<button type="button" data-qcap-save="' + esc(id) + '" class="px-2 py-1 rounded-lg bg-light-primary text-white text-xs font-semibold shrink-0">บันทึก</button>' +
-          '<button type="button" data-qcap-cancel="1" class="px-1.5 py-1 rounded-lg border border-light-outline-variant text-xs shrink-0">✕</button>';
+          '<input type="text" data-qcap-inp="' + esc(id) + '" value="' + esc(target.caption || '') + '" placeholder="พิมพ์คำบรรยายภาพ..." class="bento-input flex-1 min-w-0 !min-h-0 text-xs !px-2.5 !py-1.5">' +
+          '<button type="button" data-qcap-save="' + esc(id) + '" class="px-3 py-1.5 rounded-full bg-bento-coral text-white text-xs font-bold shrink-0">บันทึก</button>' +
+          '<button type="button" data-qcap-cancel="1" class="px-2 py-1.5 rounded-full bento-soft-box text-xs shrink-0">✕</button>';
         const inp = wrap.querySelector('[data-qcap-inp]');
         const saveBtn = wrap.querySelector('[data-qcap-save]');
         const cancelBtn = wrap.querySelector('[data-qcap-cancel]');
@@ -448,9 +453,6 @@
         const hovered = visible.find(function (p) { return p.id === cardId; });
         if (hovered && global.AppBgEngine) {
           global.AppBgEngine.previewPhotoHover(hovered);
-        } else {
-          const color = card.getAttribute('data-card-color');
-          if (color) global.AppMain.setAmbientTintOnly(color);
         }
       });
     });

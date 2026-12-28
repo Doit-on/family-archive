@@ -231,32 +231,33 @@
     const tint = document.getElementById('ambient-tint');
     const img = document.getElementById('ambient-bg-img');
     if (!tint) return;
+    const isDark = document.documentElement.classList.contains('dark');
 
     if (currentMode === 'MINIMAL') {
       if (img) img.classList.add('hidden');
-      tint.style.background = 'linear-gradient(180deg, rgba(255,248,242,0.96) 0%, rgba(255,242,221,0.96) 100%)';
+      tint.style.background = isDark ? '#0D0F14' : '#DFE3EB';
       return;
     }
 
-    const validHex = /^#[0-9a-fA-F]{6}$/.test(String(hexColor || '')) ? hexColor : '#C16B27';
+    const validHex = /^#[0-9a-fA-F]{6}$/.test(String(hexColor || '')) ? hexColor : '#6360E8';
     const pal = BIOME_PALETTES[String(biomeTheme || 'URBAN').toUpperCase()] || BIOME_PALETTES.URBAN;
 
     if (currentMode === 'MAP_VIVID') {
-      // Vivid colorful corner aura + light airy veil so the real pastel map pops clearly behind cards
-      tint.style.background =
-        'radial-gradient(circle at 10% 12%, ' + pal[0] + '52 0%, transparent 46%),' +
-        'radial-gradient(circle at 90% 16%, ' + validHex + '4D 0%, transparent 48%),' +
-        'radial-gradient(circle at 84% 88%, ' + pal[1] + '44 0%, transparent 50%),' +
-        'radial-gradient(circle at 16% 86%, ' + pal[2] + '3D 0%, transparent 48%),' +
-        'linear-gradient(180deg, rgba(255,248,242,0.40) 0%, rgba(255,248,242,0.32) 50%, rgba(255,242,221,0.46) 100%)';
+      tint.style.background = isDark
+        ? ('radial-gradient(circle at 12% 14%, ' + pal[0] + '30 0%, transparent 45%),' +
+           'radial-gradient(circle at 88% 18%, ' + validHex + '28 0%, transparent 48%),' +
+           'linear-gradient(180deg, rgba(13,15,20,0.72) 0%, rgba(13,15,20,0.82) 100%)')
+        : ('radial-gradient(circle at 12% 14%, ' + pal[0] + '38 0%, transparent 45%),' +
+           'radial-gradient(circle at 88% 18%, ' + validHex + '32 0%, transparent 48%),' +
+           'linear-gradient(180deg, rgba(223,227,235,0.58) 0%, rgba(223,227,235,0.52) 50%, rgba(223,227,235,0.68) 100%)');
     } else {
-      // COLOR_ONLY: Vivid editorial gradient mesh without map tiles
-      tint.style.background =
-        'radial-gradient(circle at 10% 12%, ' + pal[0] + '58 0%, transparent 48%),' +
-        'radial-gradient(circle at 90% 18%, ' + validHex + '55 0%, transparent 50%),' +
-        'radial-gradient(circle at 80% 88%, ' + pal[1] + '4C 0%, transparent 50%),' +
-        'radial-gradient(circle at 15% 88%, ' + pal[2] + '44 0%, transparent 48%),' +
-        'linear-gradient(180deg, rgba(255,248,242,0.68) 0%, rgba(255,248,242,0.60) 100%)';
+      tint.style.background = isDark
+        ? ('radial-gradient(circle at 10% 12%, ' + pal[0] + '3A 0%, transparent 48%),' +
+           'radial-gradient(circle at 90% 18%, ' + validHex + '36 0%, transparent 50%),' +
+           'linear-gradient(180deg, rgba(13,15,20,0.84) 0%, rgba(13,15,20,0.90) 100%)')
+        : ('radial-gradient(circle at 10% 12%, ' + pal[0] + '40 0%, transparent 48%),' +
+           'radial-gradient(circle at 90% 18%, ' + validHex + '3A 0%, transparent 50%),' +
+           'linear-gradient(180deg, rgba(223,227,235,0.74) 0%, rgba(223,227,235,0.78) 100%)');
     }
   }
 

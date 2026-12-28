@@ -123,7 +123,28 @@
     });
   }
 
+  function openPdpaModal() {
+    global.AppMain.openModal(
+      '<div class="flex flex-col gap-4">' +
+        '<div class="flex items-center justify-between gap-2 pb-2">' +
+          '<div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-bento-green"></i><h2 class="text-lg font-bold">มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA)</h2></div>' +
+          '<button id="btn-pdpa-close" type="button" class="touch-target px-4 py-1.5 rounded-full bento-soft-box text-xs font-bold">ปิด</button>' +
+        '</div>' +
+        '<div class="flex flex-col gap-3 text-sm leading-relaxed">' +
+          '<div class="bento-soft-box p-3.5"><p class="font-bold text-xs uppercase text-bento-indigo mb-1">1. ข้อมูลที่จัดเก็บ</p><p class="text-xs">จัดเก็บเฉพาะข้อมูลเท่าที่จำเป็นต่ออัลบั้มครอบครัว ได้แก่ ชื่อแสดงผล กลุ่มสมาชิก รูปภาพ คำบรรยาย และพิกัดสถานที่ของภาพเท่านั้น</p></div>' +
+          '<div class="bento-soft-box p-3.5"><p class="font-bold text-xs uppercase text-bento-indigo mb-1">2. วัตถุประสงค์การใช้งาน</p><p class="text-xs">ใช้เพื่อจัดเก็บและแบ่งปันความทรงจำภายในครอบครัวเท่านั้น ไม่จำหน่ายหรือเผยแพร่ต่อบุคคลภายนอก</p></div>' +
+          '<div class="bento-soft-box p-3.5"><p class="font-bold text-xs uppercase text-bento-indigo mb-1">3. ความปลอดภัยในการจัดเก็บ</p><p class="text-xs">ฐานข้อมูล Google Sheet ตั้งสิทธิ์จำกัดเฉพาะเจ้าของ (Restricted) รหัสผ่านเก็บเป็น SHA-256 Hash ใน GAS Script Properties และไม่เก็บข้อมูลอ่อนไหวลง Log</p></div>' +
+          '<div class="bento-soft-box p-3.5"><p class="font-bold text-xs uppercase text-bento-indigo mb-1">4. สิทธิของเจ้าของข้อมูล</p><p class="text-xs">สมาชิกสามารถแก้ไขหรือย้ายภาพของตนเองลงถังขยะได้ตลอดเวลา และติดต่อผู้ดูแลระบบ (Admin) เพื่อลบข้อมูลถาวรได้ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</p></div>' +
+          '<p class="text-xs font-semibold text-bento-coral px-1">🛡️ ระบบนี้ไม่มีนโยบายขอเลขประจำตัวประชาชน รหัสผ่านธนาคาร หรือเลขบัญชีธนาคาร โปรดหลีกเลี่ยงการกรอกข้อมูลดังกล่าว</p>' +
+        '</div>' +
+      '</div>'
+    );
+    const closeBtn = document.getElementById('btn-pdpa-close');
+    if (closeBtn) closeBtn.addEventListener('click', global.AppMain.closeModal);
+  }
+
   global.AppShare = {
-    openShareModal: openShareModal
+    openShareModal: openShareModal,
+    openPdpaModal: openPdpaModal
   };
 })(window);

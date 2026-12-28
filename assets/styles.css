@@ -1,20 +1,36 @@
 /* ==========================================================================
- * Family Archive — Terre Archive Theme & A4 Print Styles (styles.css)
- * Standard: ANTIGRAVITY WEBAPP MASTER STANDARD v2.1
- * Typography: TH Sarabun (Fluid clamp) | Safe-Area Cross-OS | Touch >= 44px
+ * Family Archive — Bento Grid UI System (High-Contrast Flat Widgets — Tone B)
+ * Skills: bento-grid-ui + nipon-devhub-ui + thai-a4-document-export
+ * Fonts: Sarabun (Thai/UI) + Source Code Pro (tabular-nums KPI)
  * ========================================================================== */
 
 :root {
-  --bg-surface: #FFF8F2;
-  --bg-card: #FFFFFF;
-  --bg-card-soft: #FFF2DD;
-  --border-warm: #DAC2B3;
-  --accent-primary: #924700;
-  --accent-hover: #B15F1B;
-  --accent-warm: #C16B27;
-  --text-main: #251A00;
-  --text-muted: #544339;
+  --bg-canvas: #DFE3EB;
+  --card-light: #FFFFFF;
+  --card-soft: #F1F4F9;
+  --card-dark: #111217;
+  --card-dark-soft: #1E202B;
+  --text-dark: #14161F;
+  --text-muted: #525866;
+  --text-light: #FFFFFF;
+  --text-light-muted: #A1A7B5;
+  --accent-green: #22C55E;
+  --accent-coral: #FF5A45;
+  --accent-indigo: #6360E8;
   --font-main: 'Sarabun', 'TH Sarabun New', 'TH Sarabun PSK', sans-serif;
+  --font-mono: 'Source Code Pro', monospace;
+}
+
+html.dark {
+  --bg-canvas: #0D0F14;
+  --card-light: #181B24;
+  --card-soft: #222633;
+  --card-dark: #262A38;
+  --card-dark-soft: #313647;
+  --text-dark: #F3F5F9;
+  --text-muted: #9CA3B5;
+  --text-light: #FFFFFF;
+  --text-light-muted: #C7CDDB;
 }
 
 * {
@@ -22,14 +38,14 @@
 }
 
 html {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-canvas);
 }
 
 html, body {
   font-family: var(--font-main);
   font-size: clamp(15px, 1.05vw + 12px, 17px);
   line-height: 1.55;
-  color: var(--text-main);
+  color: var(--text-dark);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -37,14 +53,139 @@ body {
   background-color: transparent;
 }
 
+.kpi-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .text-fluid-display {
-  font-size: clamp(1.85rem, 3.2vw, 3.1rem);
-  line-height: 1.18;
+  font-size: clamp(1.85rem, 3.1vw, 2.85rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
 }
 
 .text-fluid-h1 {
-  font-size: clamp(1.45rem, 2.2vw, 2.1rem);
+  font-size: clamp(1.35rem, 2.1vw, 1.85rem);
   line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================================================
+ * BENTO GRID SYSTEM (4 Col Desktop >1024px | 2 Col Tablet | 1 Col Mobile)
+ * ========================================================================== */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bento-span-2 { grid-column: span 2; }
+.bento-span-3 { grid-column: span 3; }
+.bento-span-4 { grid-column: span 4; }
+
+@media (max-width: 1024px) {
+  .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento-span-3, .bento-span-4 { grid-column: span 2; }
+}
+
+@media (max-width: 640px) {
+  .bento-grid { grid-template-columns: 1fr; }
+  .bento-span-2, .bento-span-3, .bento-span-4 { grid-column: span 1; }
+}
+
+/* High-Contrast Flat Bento Cards (No Heavy Borders / No Diffuse Shadows) */
+.bento-card {
+  border-radius: 28px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: none;
+  box-shadow: none;
+  transition: transform 160ms ease-out, background-color 180ms ease;
+}
+
+.bento-card.light {
+  background-color: var(--card-light);
+  color: var(--text-dark);
+}
+
+.bento-card.dark {
+  background-color: var(--card-dark);
+  color: var(--text-light);
+}
+
+.bento-card.pill {
+  border-radius: 9999px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.bento-soft-box {
+  background-color: var(--card-soft);
+  color: var(--text-dark);
+  border-radius: 18px;
+}
+
+.bento-surface-pill {
+  background-color: var(--card-light);
+  color: var(--text-dark);
+  border: none;
+  box-shadow: none;
+}
+
+.bento-muted {
+  color: var(--text-muted);
+}
+
+.bento-input {
+  background-color: var(--card-soft);
+  color: var(--text-dark);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.bento-input:focus {
+  border-color: var(--accent-coral);
+  background-color: var(--card-light);
+}
+
+/* Bento Chips (High-Contrast Flat Pills) */
+.bento-chip {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-weight: 600;
+  border: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.bento-chip-idle {
+  background-color: var(--card-soft);
+  color: var(--text-dark);
+}
+
+.bento-chip-idle:hover {
+  opacity: 0.88;
+}
+
+.bento-chip-active {
+  background-color: var(--card-dark);
+  color: var(--text-light);
+}
+
+html.dark .bento-chip-active {
+  background-color: var(--accent-coral);
+  color: #FFFFFF;
+}
+
+.bento-chip-accent {
+  background-color: var(--accent-coral);
+  color: #FFFFFF;
 }
 
 /* Mobile Cross-OS Touch Targets & Safe-Area Notch Support */
@@ -57,71 +198,55 @@ body {
   bottom: max(16px, env(safe-area-inset-bottom));
 }
 
-/* Active Pill Nav Styling */
+/* Carbon Dark Floating Pill Dock States */
 .nav-pill-active {
-  background-color: var(--accent-primary);
+  background-color: var(--accent-coral);
   color: #FFFFFF;
 }
 
 .nav-pill-idle {
-  color: var(--text-main);
+  color: #D5D9E4;
 }
 
 .nav-pill-idle:hover {
-  background-color: var(--bg-card-soft);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
 }
 
-/* GPS Slippy Map Tile Backdrop (5x3 Grid, Vibrant Pastel Tint) */
+/* GPS Slippy Map Tile Backdrop (5x3 Grid) */
 .ambient-map-grid {
   position: absolute;
   inset: -6%;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  opacity: 0.72;
-  filter: saturate(1.35) contrast(1.06);
-  transition: transform 900ms cubic-bezier(0.2, 0, 0, 1), opacity 600ms ease;
+  opacity: 0.55;
+  filter: saturate(1.15) contrast(1.04);
+  transition: transform 600ms cubic-bezier(0.2, 0, 0, 1), opacity 400ms ease;
+}
+
+html.dark .ambient-map-grid {
+  opacity: 0.25;
+  filter: invert(0.92) hue-rotate(180deg) saturate(0.8);
 }
 
 .ambient-gps-pin {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  margin-top: -9px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  margin-top: -8px;
   border-radius: 9999px;
-  background: rgba(193, 107, 39, 0.72);
-  border: 3px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.5);
-  animation: gpsPinPulse 2.8s infinite ease-out;
+  background: var(--accent-coral);
+  border: 3px solid #FFFFFF;
 }
 
-@keyframes gpsPinPulse {
-  0% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.55); }
-  70% { box-shadow: 0 0 0 28px rgba(193, 107, 39, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0); }
-}
-
-/* NEW Photo Shimmer Badge Animation (Pure CSS3, Zero External Libs) */
-@keyframes shimmerGlow {
-  0% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0.45); }
-  50% { box-shadow: 0 0 0 6px rgba(193, 107, 39, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(193, 107, 39, 0); }
-}
-
+/* New Photo Highlight Ring (Clean Functional Accent, Zero Idle Pulse) */
 .new-photo-shimmer {
-  animation: shimmerGlow 2.2s infinite ease-in-out;
-  border-color: var(--accent-warm);
-}
-
-/* Polaroid Tilt Card for Just Added Strip */
-.polaroid-card {
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
-}
-.polaroid-card:hover {
-  transform: translateY(-4px) rotate(0deg) !important;
+  outline: 2px solid var(--accent-coral);
+  outline-offset: -2px;
 }
 
 /* TV Cinema Fullscreen Overlay */
@@ -129,26 +254,37 @@ body {
   position: fixed !important;
   inset: 0 !important;
   z-index: 60 !important;
-  background: #150D00 !important;
-  color: #F8E0AE !important;
+  background: #111217 !important;
+  color: #FFFFFF !important;
   padding: 24px !important;
   overflow: auto;
 }
 
-/* Custom Warm Progress & Meter */
+/* Pure SVG Ring Helper */
+.svg-ring-bg {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.24);
+}
+.svg-ring-fg {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 450ms ease;
+}
+
+/* Progress Bar */
 progress.warm-progress {
   appearance: none;
   height: 10px;
   border-radius: 9999px;
   overflow: hidden;
-  background-color: #FFECC8;
+  background-color: rgba(255, 255, 255, 0.14);
 }
 progress.warm-progress::-webkit-progress-bar {
-  background-color: #FFECC8;
+  background-color: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 progress.warm-progress::-webkit-progress-value {
-  background-color: #924700;
+  background-color: var(--accent-green);
   border-radius: 9999px;
   transition: width 200ms ease;
 }
@@ -220,7 +356,7 @@ progress.warm-progress::-webkit-progress-value {
     text-align: left;
   }
   .print-table th {
-    background-color: #F5ECE0 !important;
+    background-color: #EEF1F6 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

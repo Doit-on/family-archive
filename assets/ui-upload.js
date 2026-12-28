@@ -25,26 +25,26 @@
     const totalMb = (photos || []).reduce(function (sum, p) { return sum + (Number(p.file_size_kb) || 0); }, 0) / 1024;
 
     root.innerHTML =
-      '<div class="flex flex-col gap-1">' +
-        '<span class="text-xs font-semibold text-light-primary uppercase tracking-wide">UPLOAD &amp; MULTI-USER QUEUE</span>' +
+      '<div class="flex flex-col gap-0.5 px-1">' +
+        '<span class="text-xs font-bold text-bento-coral uppercase tracking-wider">UPLOAD &amp; MULTI-USER QUEUE</span>' +
         '<h1 class="text-fluid-h1 font-bold">อัปโหลดภาพถ่ายครอบครัว</h1>' +
       '</div>' +
 
-      '<div id="server-queue-alert" class="' + (serverQueueSnapshot.count > 0 ? '' : 'hidden ') + 'rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-900 flex items-center gap-2">' +
-        '<i data-lucide="clock" class="w-4 h-4 shrink-0"></i>' +
-        '<span id="server-queue-text">' + buildServerQueueText() + '</span>' +
+      '<div id="server-queue-alert" class="' + (serverQueueSnapshot.count > 0 ? '' : 'hidden ') + 'bento-card dark !flex-row items-center gap-2.5 !py-3 !px-5 text-sm">' +
+        '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>' +
+        '<span id="server-queue-text" class="text-white font-medium">' + buildServerQueueText() + '</span>' +
       '</div>' +
 
-      '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
-        '<section class="lg:col-span-6 flex flex-col gap-4">' +
-          '<div class="bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-2xl p-5 flex flex-col gap-4">' +
+      '<div class="bento-grid items-start">' +
+        '<section class="bento-span-2 flex flex-col gap-4">' +
+          '<div class="bento-card light gap-4">' +
             '<div>' +
               '<label class="block text-sm font-bold mb-2">1. เลือกกลุ่มสมาชิกในภาพ (เลือกได้หลายกลุ่ม)</label>' +
               '<div id="upload-group-chips" class="flex flex-wrap gap-2">' +
                 familyGroups.map(function (g) {
                   const active = selectedGroups.indexOf(g) > -1;
-                  return '<button type="button" data-up-group="' + esc(g) + '" class="touch-target px-4 py-1.5 rounded-full text-sm font-semibold border transition-colors ' +
-                    (active ? 'bg-light-primary text-white border-light-primary' : 'bg-light-surface border-light-outline-variant hover:bg-light-surface-container-low') +
+                  return '<button type="button" data-up-group="' + esc(g) + '" class="bento-chip text-xs ' +
+                    (active ? 'bento-chip-active' : 'bento-chip-idle') +
                   '">' + esc(g) + '</button>';
                 }).join('') +
               '</div>' +
@@ -52,75 +52,72 @@
 
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
               '<div>' +
-                '<label for="upload-trip" class="block text-xs font-semibold mb-1">2. ชื่ออัลบั้ม / ทริป (ใช้ร่วมกันทั้งชุด)</label>' +
-                '<input id="upload-trip" list="trip-datalist" type="text" placeholder="เช่น ทริปเชียงใหม่ ธ.ค. 2026" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+                '<label for="upload-trip" class="block text-xs font-bold mb-1">2. ชื่ออัลบั้ม / ทริป (ใช้ร่วมกันทั้งชุด)</label>' +
+                '<input id="upload-trip" list="trip-datalist" type="text" placeholder="เช่น ทริปเชียงใหม่ ธ.ค. 2026" class="bento-input w-full text-sm">' +
                 '<datalist id="trip-datalist">' + existingTrips.map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('') + '</datalist>' +
               '</div>' +
               '<div>' +
-                '<label for="upload-city" class="block text-xs font-semibold mb-1">เมือง / จังหวัด (ปล่อยว่างเพื่ออ่านจาก GPS)</label>' +
-                '<input id="upload-city" type="text" placeholder="อ่านจากพิกัด GPS อัตโนมัติ" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+                '<label for="upload-city" class="block text-xs font-bold mb-1">เมือง / จังหวัด (ปล่อยว่างเพื่ออ่านจาก GPS)</label>' +
+                '<input id="upload-city" type="text" placeholder="อ่านจากพิกัด GPS อัตโนมัติ" class="bento-input w-full text-sm">' +
               '</div>' +
               '<div>' +
-                '<label for="upload-caption" class="block text-xs font-semibold mb-1">คำบรรยายร่วม (ไม่บังคับ — พิมพ์แยกรายภาพด้านขวาได้)</label>' +
-                '<input id="upload-caption" type="text" placeholder="ปล่อยว่างไว้เพื่อใส่คำบรรยายทีละภาพ" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+                '<label for="upload-caption" class="block text-xs font-bold mb-1">คำบรรยายร่วม (ไม่บังคับ — พิมพ์แยกรายภาพด้านขวาได้)</label>' +
+                '<input id="upload-caption" type="text" placeholder="ปล่อยว่างไว้เพื่อใส่คำบรรยายทีละภาพ" class="bento-input w-full text-sm">' +
               '</div>' +
               '<div>' +
-                '<label for="upload-tags" class="block text-xs font-semibold mb-1">แท็กกำหนดเอง (คั่นด้วยจุลภาค)</label>' +
-                '<input id="upload-tags" type="text" placeholder="เช่น วันเกิด, คาเฟ่, ทะเล" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+                '<label for="upload-tags" class="block text-xs font-bold mb-1">แท็กกำหนดเอง (คั่นด้วยจุลภาค)</label>' +
+                '<input id="upload-tags" type="text" placeholder="เช่น วันเกิด, คาเฟ่, ทะเล" class="bento-input w-full text-sm">' +
               '</div>' +
             '</div>' +
           '</div>' +
 
-          '<div id="upload-dropzone" class="bg-light-surface-container-low/95 border-2 border-dashed border-light-outline rounded-2xl p-7 flex flex-col items-center justify-center text-center gap-3 min-h-52 transition-colors">' +
-            '<div class="w-14 h-14 rounded-full bg-white border border-light-outline-variant flex items-center justify-center text-light-primary">' +
+          '<div id="upload-dropzone" class="bento-card light items-center justify-center text-center gap-3 min-h-56 transition-colors">' +
+            '<div class="w-16 h-16 rounded-full bento-soft-box flex items-center justify-center text-bento-coral">' +
               '<i data-lucide="image-plus" class="w-7 h-7"></i>' +
             '</div>' +
             '<h2 class="font-bold text-base">ลากวางไฟล์ภาพที่นี่ หรือเลือกจากเครื่อง / มือถือ</h2>' +
-            '<p class="text-xs text-light-on-surface-variant max-w-md">รองรับ JPG, PNG, WebP และ <strong>.HEIC จาก iPhone</strong> · เมื่อเลือกภาพแล้วสามารถพิมพ์คำบรรยายแยกทีละภาพด้านขวาก่อนกดอัปโหลดได้</p>' +
+            '<p class="text-xs bento-muted max-w-md">รองรับ JPG, PNG, WebP และ <strong>.HEIC จาก iPhone</strong> · เมื่อเลือกภาพแล้วสามารถพิมพ์คำบรรยายแยกทีละภาพด้านขวาก่อนกดอัปโหลดได้</p>' +
             '<div class="flex flex-wrap items-center justify-center gap-2 pt-2">' +
-              '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-light-primary hover:bg-light-primary-container text-white text-sm font-semibold">' +
+              '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-bento-coral hover:opacity-95 text-white text-sm font-bold">' +
                 '<i data-lucide="folder-open" class="w-4 h-4"></i><span>เลือกหลายภาพ</span>' +
                 '<input id="upload-file-input" type="file" multiple accept="image/*" class="hidden">' +
               '</label>' +
-              '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-light-outline-variant hover:bg-light-surface-container text-sm font-semibold">' +
-                '<i data-lucide="camera" class="w-4 h-4 text-light-primary"></i><span>ถ่ายภาพด้วยกล้อง</span>' +
+              '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full bento-soft-box hover:opacity-90 text-sm font-semibold">' +
+                '<i data-lucide="camera" class="w-4 h-4 text-bento-indigo"></i><span>ถ่ายภาพด้วยกล้อง</span>' +
                 '<input id="upload-camera-input" type="file" accept="image/*" capture="environment" class="hidden">' +
               '</label>' +
             '</div>' +
           '</div>' +
         '</section>' +
 
-        '<aside class="lg:col-span-6 flex flex-col gap-4">' +
-          '<div class="bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-2xl p-5 flex flex-col gap-3">' +
+        '<aside class="bento-span-2 flex flex-col gap-4">' +
+          '<div class="bento-card dark gap-3">' +
             '<div class="flex items-center justify-between">' +
-              '<span id="upload-batch-title" class="font-bold text-sm">สถานะคิวอัปโหลด</span>' +
-              '<span id="upload-batch-pct" class="text-xs font-bold text-light-primary">0%</span>' +
+              '<span id="upload-batch-title" class="font-bold text-sm text-white">สถานะคิวอัปโหลด</span>' +
+              '<span id="upload-batch-pct" class="kpi-num text-sm font-bold text-bento-green">0%</span>' +
             '</div>' +
             '<progress id="upload-batch-progress" value="0" max="100" class="warm-progress w-full"></progress>' +
-            '<p id="upload-batch-sub" class="text-xs text-light-on-surface-variant">เลือกภาพทางซ้าย -> ใส่คำบรรยายแต่ละภาพ -> กดปุ่มเริ่มอัปโหลด</p>' +
-            '<button id="btn-start-upload-queue" type="button" class="hidden touch-target w-full rounded-full bg-light-primary hover:bg-light-primary-container text-white font-semibold py-2.5 px-5 text-sm inline-flex items-center justify-center gap-2">' +
+            '<p id="upload-batch-sub" class="text-xs text-slate-300">เลือกภาพทางซ้าย -> ใส่คำบรรยายแต่ละภาพ -> กดปุ่มเริ่มอัปโหลด</p>' +
+            '<button id="btn-start-upload-queue" type="button" class="hidden touch-target w-full rounded-full bg-bento-coral hover:opacity-95 text-white font-bold py-2.5 px-5 text-sm inline-flex items-center justify-center gap-2">' +
               '<i data-lucide="upload-cloud" class="w-4 h-4"></i><span id="btn-start-upload-label">เริ่มอัปโหลดทั้งหมด</span>' +
             '</button>' +
           '</div>' +
 
-          '<div class="bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-2xl p-4 flex flex-col gap-2">' +
-            '<div class="flex items-center justify-between pb-2 border-b border-light-outline-variant/60">' +
+          '<div class="bento-card light gap-2.5">' +
+            '<div class="flex items-center justify-between pb-2">' +
               '<span class="text-sm font-bold">รายการภาพและคำบรรยายรายรูป</span>' +
               '<div class="flex items-center gap-2">' +
-                '<span id="upload-queue-count" class="text-xs text-light-on-surface-variant">' + queueItems.length + ' ไฟล์</span>' +
-                '<button id="btn-clear-err-queue" type="button" class="hidden text-xs text-light-error font-semibold underline">ล้างที่พลาด</button>' +
-                '<button id="btn-clear-done-queue" type="button" class="hidden text-xs text-light-primary underline">ล้างที่เสร็จ</button>' +
+                '<span id="upload-queue-count" class="kpi-num text-xs bento-muted">' + queueItems.length + ' ไฟล์</span>' +
+                '<button id="btn-clear-err-queue" type="button" class="hidden text-xs text-red-600 font-bold underline">ล้างที่พลาด</button>' +
+                '<button id="btn-clear-done-queue" type="button" class="hidden text-xs text-bento-indigo font-bold underline">ล้างที่เสร็จ</button>' +
               '</div>' +
             '</div>' +
             '<div id="upload-queue-list" class="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1"></div>' +
           '</div>' +
 
-          '<div class="bg-light-surface-container-low/95 border border-light-outline-variant rounded-2xl p-4 flex flex-col gap-1">' +
-            '<div class="flex items-center justify-between text-xs font-semibold">' +
-              '<span>พื้นที่ภาพในแอปปัจจุบัน</span>' +
-              '<span>' + fmtNum((photos || []).length) + ' ภาพ · ' + fmtNum(totalMb, 2) + ' MB</span>' +
-            '</div>' +
-            '<p class="text-[11px] text-light-on-surface-variant">ดูความจุ Google Drive คงเหลือและสรุปรายคนได้ในแท็บ <strong>สรุปผล</strong></p>' +
+          '<div class="bento-card light !flex-row items-center justify-between gap-2 !py-4">' +
+            '<span class="text-xs font-bold">พื้นที่ภาพในแอปปัจจุบัน</span>' +
+            '<span class="kpi-num text-xs font-bold text-bento-indigo">' + fmtNum((photos || []).length) + ' ภาพ · ' + fmtNum(totalMb, 2) + ' MB</span>' +
           '</div>' +
         '</aside>' +
       '</div>';
@@ -396,22 +393,22 @@
             ? '<button type="button" data-retry-q="' + esc(item.id) + '" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">ลองใหม่</button>'
             : '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full border-2 border-light-surface-container border-t-light-primary text-[11px] font-bold">' + item.progress + '%</span>';
 
-      return '<div class="flex flex-col gap-2 p-2.5 rounded-xl bg-light-surface-container-low border border-light-outline-variant/60">' +
+      return '<div class="bento-soft-box flex flex-col gap-2 p-3">' +
         '<div class="flex items-center justify-between gap-2">' +
           '<div class="flex items-center gap-2.5 min-w-0">' +
             (item.previewUrl
-              ? '<img src="' + item.previewUrl + '" alt="" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-light-outline-variant">'
-              : '<div class="w-12 h-12 rounded-lg bg-light-surface-container flex items-center justify-center shrink-0 text-light-primary"><i data-lucide="image" class="w-5 h-5"></i></div>') +
+              ? '<img src="' + item.previewUrl + '" alt="" class="w-12 h-12 rounded-xl object-cover shrink-0">'
+              : '<div class="w-12 h-12 rounded-xl bento-surface-pill flex items-center justify-center shrink-0 text-bento-coral"><i data-lucide="image" class="w-5 h-5"></i></div>') +
             '<div class="min-w-0">' +
               '<p class="text-xs font-bold truncate">' + esc(item.name) + '</p>' +
-              '<p class="text-[11px] ' + (item.status === 'ERROR' ? 'text-light-error' : 'text-light-on-surface-variant') + ' truncate">' + esc(item.detail) + '</p>' +
+              '<p class="text-[11px] ' + (item.status === 'ERROR' ? 'text-red-600 font-semibold' : 'bento-muted') + ' truncate">' + esc(item.detail) + '</p>' +
             '</div>' +
           '</div>' +
           '<div class="flex items-center gap-1.5 shrink-0">' + statusBadge + removeBtn + '</div>' +
         '</div>' +
         (editableCap
-          ? '<input type="text" data-cap-q="' + esc(item.id) + '" value="' + esc(item.caption || '') + '" placeholder="พิมพ์คำบรรยายเฉพาะภาพนี้... (ไม่บังคับ)" class="w-full rounded-lg border-light-outline-variant bg-white text-xs px-3 py-1.5">'
-          : (item.caption ? '<p class="text-xs text-light-on-surface px-1">💬 ' + esc(item.caption) + '</p>' : '')) +
+          ? '<input type="text" data-cap-q="' + esc(item.id) + '" value="' + esc(item.caption || '') + '" placeholder="พิมพ์คำบรรยายเฉพาะภาพนี้... (ไม่บังคับ)" class="bento-input !min-h-0 !bg-white dark:!bg-slate-800 w-full text-xs !px-3 !py-2">'
+          : (item.caption ? '<p class="text-xs px-1">💬 ' + esc(item.caption) + '</p>' : '')) +
       '</div>';
     }).join('');
 

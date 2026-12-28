@@ -12,7 +12,8 @@
     GAS_URL: 'fa_gas_url_override',
     SESSION: 'fa_session_v1',
     LAST_SEEN_UPLOAD: 'fa_last_seen_upload_at',
-    LOCAL_CACHE: 'fa_photos_cache_v1'
+    LOCAL_CACHE: 'fa_photos_cache_v1',
+    THEME_MODE: 'fa_theme_mode_v1'
   };
 
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbywmnLfovApTlTPnhci9I2QteiHCAdhKzfYYcZC6V-xQQQ1O8VAMSkIVWM7Co7RSQljkA/exec';
@@ -20,7 +21,8 @@
   const APP_CONFIG = {
     APP_NAME: 'Family Archive',
     APP_SUBTITLE: 'คลังภาพความทรงจำครอบครัว',
-    APP_VERSION: '1.1.0',
+    APP_VERSION: '1.3.0',
+    APP_UPDATED: '2026-12-28',
     ENV: 'PROD', // 'DEV' shows [DEV MODE] banner; 'PROD' hides banner
     REQUEST_TIMEOUT_MS: 35000,
     HEARTBEAT_INTERVAL_MS: 45000,

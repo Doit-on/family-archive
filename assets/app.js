@@ -23,7 +23,13 @@
     const headerBrand = document.getElementById('header-brand-title');
     if (loginBrand) loginBrand.textContent = global.AppConfig.APP_NAME;
     if (headerBrand) headerBrand.textContent = global.AppConfig.APP_NAME;
+    const verLabel = 'v' + global.AppConfig.APP_VERSION + ' (' + (global.AppConfig.APP_UPDATED || '') + ')';
+    const lv = document.getElementById('login-version-badge');
+    const fv = document.getElementById('footer-version-badge');
+    if (lv) lv.textContent = verLabel;
+    if (fv) fv.textContent = verLabel;
 
+    initThemeMode();
     renderLoginMemberChips();
     bindGlobalEvents();
     if (global.AppBgEngine) global.AppBgEngine.applyPhotoBackdrop(null, true);
@@ -64,8 +70,8 @@
 
     box.innerHTML = groups.map(function (g) {
       const active = selectedLoginMember === g;
-      return '<button type="button" data-login-mem="' + esc(g) + '" class="touch-target px-4 py-1.5 rounded-full text-sm font-semibold border transition-colors ' +
-        (active ? 'bg-light-primary text-white border-light-primary' : 'bg-light-surface border-light-outline-variant hover:bg-light-surface-container-low') +
+      return '<button type="button" data-login-mem="' + esc(g) + '" class="bento-chip text-xs ' +
+        (active ? 'bento-chip-active' : 'bento-chip-idle') +
       '">' + esc(g) + '</button>';
     }).join('');
 
@@ -133,6 +139,22 @@
 
     const brandHome = document.getElementById('brand-home-btn');
     if (brandHome) brandHome.addEventListener('click', function () { switchView('bento'); });
+
+    const themeHeaderBtn = document.getElementById('btn-theme-toggle');
+    const themeLoginBtn = document.getElementById('btn-theme-login');
+    if (themeHeaderBtn) themeHeaderBtn.addEventListener('click', toggleThemeMode);
+    if (themeLoginBtn) themeLoginBtn.addEventListener('click', toggleThemeMode);
+
+    document.querySelectorAll('[data-open-pdpa]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (global.AppShare && global.AppShare.openPdpaModal) global.AppShare.openPdpaModal();
+      });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      const modal = document.getElementById('modal-root');
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeModal();
+    });
 
     const bgModeBtn = document.getElementById('btn-bg-mode');
     if (bgModeBtn && global.AppBgEngine) {
@@ -216,9 +238,32 @@
     if (admLbl) admLbl.textContent = session.role === 'ADMIN' ? 'Admin เปิดอยู่' : 'Admin';
     if (admBtn) {
       admBtn.className = session.role === 'ADMIN'
-        ? 'touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-primary text-white border border-light-primary'
-        : 'touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container-low';
+        ? 'touch-target inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-bento-indigo text-white'
+        : 'touch-target inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bento-surface-pill';
     }
+  }
+
+  function initThemeMode() {
+    const saved = global.localStorage && global.localStorage.getItem(global.AppConfig.STORAGE_KEYS.THEME_MODE);
+    const isDark = saved === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    syncThemeIcons(isDark);
+  }
+
+  function toggleThemeMode() {
+    const isDark = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', isDark);
+    if (global.localStorage) {
+      global.localStorage.setItem(global.AppConfig.STORAGE_KEYS.THEME_MODE, isDark ? 'dark' : 'light');
+    }
+    syncThemeIcons(isDark);
+    if (global.AppBgEngine) global.AppBgEngine.applyPhotoBackdrop(getPhotos(false)[0] || null, true);
+    if (currentView === 'dashboard') global.AppDashboard.render();
+  }
+
+  function syncThemeIcons(isDark) {
+    document.querySelectorAll('.theme-icon-moon').forEach(function (el) { el.classList.toggle('hidden', isDark); });
+    document.querySelectorAll('.theme-icon-sun').forEach(function (el) { el.classList.toggle('hidden', !isDark); });
   }
 
   async function fetchPhotos(silent) {

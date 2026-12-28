@@ -168,11 +168,21 @@
     }
   }
 
-  // 4. Version Check & Soft Refresh Prompt
+  // 4. Version Check & Soft Refresh Prompt ([SEMVER-COMPARE]: remote > local only)
+  function compareSemver(a, b) {
+    const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  }
+
   function checkVersion(serverVersion) {
     if (!serverVersion) return;
     latestServerVersion = String(serverVersion);
-    if (latestServerVersion !== global.AppConfig.APP_VERSION) {
+    if (compareSemver(latestServerVersion, global.AppConfig.APP_VERSION) > 0) {
       const banner = document.getElementById('version-banner');
       const txt = document.getElementById('version-banner-text');
       if (txt) {

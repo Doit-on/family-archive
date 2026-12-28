@@ -1,10 +1,18 @@
 # PROJECT_STATUS — Family Archive (Photo Family App)
 
-**Standard:** ANTIGRAVITY WEBAPP MASTER STANDARD v2.1 (Profile A: Zero-Build Vanilla HTML5/JS + Google Apps Script + Google Drive/Sheets)  
-**App Version:** `1.1.0`  
-**Last Updated:** 2026-12-13  
+**Standard:** ANTIGRAVITY WEBAPP MASTER STANDARD v2.2.7 (Profile A: Zero-Build Vanilla HTML5/JS + Google Apps Script + Google Drive/Sheets)  
+**App Version:** `1.3.0 (2026-12-28)` (GAS Backend `v1.1.0` — compatible via numeric semver)  
+**Production URL:** `https://doit-on.github.io/family-archive/`  
+**Last Updated:** 2026-12-28  
 
 ---
+
+## [DONE] v1.3.0 (2026-12-28) — Bento Grid UI Redesign (High-Contrast Flat Widgets, Tone B)
+- Applied **`bento-grid-ui`** + **`nipon-devhub-ui`** across `index.html`, `assets/styles.css`, `assets/ui-bento.js`, `assets/ui-dashboard.js`, `assets/ui-upload.js`, `assets/ui-slider.js`, `assets/bg-engine.js`, `assets/ui-share.js`, `assets/guard.js`, `assets/app.js`
+- High-Contrast Flat Bento Cards (`28px` radius, `border: none`, `box-shadow: none`, Crisp White `#FFFFFF` vs Carbon Dark `#111217` + Coral `#FF5A45` / Green `#22C55E` / Indigo `#6360E8` on `#DFE3EB` canvas)
+- Upgraded Dashboard with 4-col `.bento-grid` + **Pure SVG Circular Progress Rings** (Drive Quota + Per-Member share) + `Source Code Pro` (`tabular-nums`) KPI typography
+- Added Light/Dark Mode toggle (`.dark`), PDPA Privacy Notice Modal (`[PDPA-UI-MINIMIZE]`), `Esc` modal close, and numeric semver check (`[SEMVER-COMPARE]`)
+- Zero GAS changes required (`Code.gs` v1.1.0 stays live without redeploy)
 
 ## [DONE] Phase 1 — Core Foundation, Terre Archive UI, Multi-User Queue & Dashboard
 
