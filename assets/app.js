@@ -289,15 +289,17 @@
   function checkNewUploadsBanner() {
     const active = getPhotos(false);
     if (!active.length) return;
-    if (!lastSeenUploadAt) {
+    const parseMs = global.AppApi.parseTimestampMs;
+    const seenMs = parseMs(lastSeenUploadAt);
+    if (!seenMs) {
       markAllUploadsSeen();
       return;
     }
-    const newer = active.filter(function (p) { return String(p.created_at || '') > lastSeenUploadAt; });
+    const newer = active.filter(function (p) { return parseMs(p.created_at) > seenMs; });
     const banner = document.getElementById('new-upload-banner');
     const txt = document.getElementById('new-upload-banner-text');
     if (newer.length > 0 && banner && txt) {
-      const latest = newer[newer.length - 1];
+      const latest = newer.sort(function (a, b) { return parseMs(b.created_at) - parseMs(a.created_at); })[0];
       txt.textContent = 'มีภาพความทรงจำใหม่ ' + newer.length + ' ภาพ (ล่าสุดโดย ' + (latest.uploaded_by || 'สมาชิก') + ')';
       banner.classList.remove('hidden');
     }
@@ -305,12 +307,15 @@
 
   function markAllUploadsSeen() {
     const active = getPhotos(false);
-    const maxIso = active.reduce(function (m, p) {
-      const c = String(p.created_at || '');
-      return c > m ? c : m;
-    }, new Date().toISOString());
-    lastSeenUploadAt = maxIso;
-    global.localStorage.setItem(global.AppConfig.STORAGE_KEYS.LAST_SEEN_UPLOAD, maxIso);
+    const parseMs = global.AppApi.parseTimestampMs;
+    let bestIso = new Date().toISOString();
+    let bestMs = 0;
+    active.forEach(function (p) {
+      const ms = parseMs(p.created_at);
+      if (ms > bestMs) { bestMs = ms; bestIso = String(p.created_at); }
+    });
+    lastSeenUploadAt = bestIso;
+    global.localStorage.setItem(global.AppConfig.STORAGE_KEYS.LAST_SEEN_UPLOAD, bestIso);
   }
 
   function switchView(name) {
@@ -344,6 +349,14 @@
   function replacePhotoInState(updated) {
     const idx = allPhotos.findIndex(function (p) { return p.id === updated.id; });
     if (idx > -1) allPhotos[idx] = updated;
+    renderCurrentView();
+  }
+
+  function replaceManyPhotosInState(updatedList) {
+    (updatedList || []).forEach(function (u) {
+      const idx = allPhotos.findIndex(function (p) { return p.id === u.id; });
+      if (idx > -1) allPhotos[idx] = u;
+    });
     renderCurrentView();
   }
 
@@ -469,6 +482,7 @@
     syncHeaderUserUI: syncHeaderUserUI,
     onPhotoUploaded: onPhotoUploaded,
     replacePhotoInState: replacePhotoInState,
+    replaceManyPhotosInState: replaceManyPhotosInState,
     markPhotoArchivedInState: markPhotoArchivedInState,
     quickUpdateCaption: quickUpdateCaption,
     toggleFavorite: toggleFavorite,

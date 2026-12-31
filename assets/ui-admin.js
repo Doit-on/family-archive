@@ -63,12 +63,13 @@
             '<input id="ed-caption" type="text" value="' + esc(photo.caption || '') + '" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
           '</div>' +
           '<div>' +
-            '<label for="ed-taken" class="block text-xs font-semibold mb-1">วันเวลาที่ถ่ายจริง (YYYY-MM-DDTHH:mm)</label>' +
-            '<input id="ed-taken" type="text" value="' + esc(photo.taken_at || '') + '" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+            '<label for="ed-taken" class="block text-xs font-bold mb-1">วันเวลาที่ถ่ายจริง</label>' +
+            '<input id="ed-taken" type="datetime-local" value="' + esc(global.AppApi.toDatetimeLocalValue(photo.taken_at)) + '" class="bento-input w-full text-sm">' +
           '</div>' +
           '<div>' +
-            '<label for="ed-trip" class="block text-xs font-semibold mb-1">ชื่อทริป</label>' +
-            '<input id="ed-trip" type="text" value="' + esc(photo.trip_name || '') + '" class="w-full rounded-xl border-light-outline-variant bg-light-surface text-sm px-3 py-2">' +
+            '<label for="ed-trip" class="block text-xs font-bold mb-1">ชื่อทริป / อัลบั้ม</label>' +
+            '<input id="ed-trip" list="ed-trip-list" type="text" value="' + esc(photo.trip_name || '') + '" class="bento-input w-full text-sm">' +
+            '<datalist id="ed-trip-list">' + Array.from(new Set(photos.map(function (p) { return String(p.trip_name || '').trim(); }).filter(Boolean))).map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('') + '</datalist>' +
           '</div>' +
           '<div>' +
             '<label for="ed-place" class="block text-xs font-semibold mb-1">ชื่อสถานที่</label>' +
@@ -128,13 +129,15 @@
       saveBtn.disabled = true;
       saveBtn.textContent = 'กำลังบันทึก...';
 
+      const rawTaken = document.getElementById('ed-taken').value;
+      const isoTaken = rawTaken ? (rawTaken.length === 16 ? rawTaken + ':00+07:00' : rawTaken) : (photo.taken_at || '');
       const pickedGroups = Array.from(document.querySelectorAll('input[name="editFamilyGroup"]:checked')).map(function (c) { return c.value; });
       const res = await global.AppApi.postAction('updatePhoto', {
         photoId: photoId,
         expectedUpdatedAt: photo.updated_at || '',
         patch: {
           caption: document.getElementById('ed-caption').value,
-          taken_at: document.getElementById('ed-taken').value,
+          taken_at: isoTaken,
           trip_name: document.getElementById('ed-trip').value,
           place_name: document.getElementById('ed-place').value,
           province_or_city: document.getElementById('ed-city').value,
@@ -354,8 +357,88 @@
     });
   }
 
+  function openBatchGroupModal(photoIds, onDone) {
+    if (!photoIds || !photoIds.length) return;
+    const esc = global.AppApi.escapeHtml;
+    const photos = global.AppMain.getPhotos(false);
+    const existingTrips = Array.from(new Set(photos.map(function (p) { return String(p.trip_name || '').trim(); }).filter(Boolean)));
+    const familyGroups = global.AppMain.getFamilyGroups();
+
+    global.AppMain.openModal(
+      '<form id="batch-group-form" class="flex flex-col gap-4">' +
+        '<div class="flex items-center justify-between pb-2">' +
+          '<h2 class="text-lg font-bold">จัดกลุ่มพร้อมกัน ' + photoIds.length + ' ภาพ</h2>' +
+          '<button id="btn-bg-close" type="button" class="touch-target px-4 py-1.5 rounded-full bento-soft-box text-xs font-bold">ปิด</button>' +
+        '</div>' +
+        '<p class="text-xs bento-muted">กรอกเฉพาะช่องที่ต้องการอัปเดตพร้อมกันทั้ง ' + photoIds.length + ' ภาพ (ช่องที่เว้นว่างจะคงค่าเดิมไว้)</p>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+          '<div>' +
+            '<label for="bg-trip" class="block text-xs font-bold mb-1">ชื่อทริป / อัลบั้ม</label>' +
+            '<input id="bg-trip" list="bg-trip-list" type="text" placeholder="เช่น ทริปเชียงใหม่ 2026" class="bento-input w-full text-sm">' +
+            '<datalist id="bg-trip-list">' + existingTrips.map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('') + '</datalist>' +
+          '</div>' +
+          '<div>' +
+            '<label for="bg-city" class="block text-xs font-bold mb-1">จังหวัด / เมือง</label>' +
+            '<input id="bg-city" type="text" placeholder="เช่น เชียงใหม่, โตเกียว" class="bento-input w-full text-sm">' +
+          '</div>' +
+          '<div>' +
+            '<label for="bg-place" class="block text-xs font-bold mb-1">สถานที่</label>' +
+            '<input id="bg-place" type="text" placeholder="เช่น ดอยสุเทพ" class="bento-input w-full text-sm">' +
+          '</div>' +
+          '<div>' +
+            '<label for="bg-tags" class="block text-xs font-bold mb-1">แท็กกำหนดเอง</label>' +
+            '<input id="bg-tags" type="text" placeholder="เช่น ปีใหม่, คาเฟ่" class="bento-input w-full text-sm">' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<label class="block text-xs font-bold mb-1.5">เปลี่ยนกลุ่มสมาชิก (เลือกเฉพาะถ้าต้องการเปลี่ยน)</label>' +
+          '<div class="flex flex-wrap gap-2">' +
+            familyGroups.map(function (g) {
+              return '<label class="bento-chip bento-chip-idle text-xs inline-flex items-center gap-1.5 cursor-pointer">' +
+                '<input type="checkbox" name="bgFamily" value="' + esc(g) + '" class="rounded"><span>' + esc(g) + '</span>' +
+              '</label>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="flex justify-end gap-2 pt-2">' +
+          '<button id="btn-bg-cancel" type="button" class="touch-target px-5 py-2 rounded-full bento-soft-box text-sm font-bold">ยกเลิก</button>' +
+          '<button id="btn-bg-save" type="submit" class="touch-target px-6 py-2 rounded-full bg-bento-coral text-white text-sm font-bold">บันทึกทั้ง ' + photoIds.length + ' ภาพ</button>' +
+        '</div>' +
+      '</form>'
+    );
+
+    document.getElementById('btn-bg-close').addEventListener('click', global.AppMain.closeModal);
+    document.getElementById('btn-bg-cancel').addEventListener('click', global.AppMain.closeModal);
+    document.getElementById('batch-group-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('btn-bg-save');
+      const pickedFam = Array.from(document.querySelectorAll('input[name="bgFamily"]:checked')).map(function (c) { return c.value; });
+      const patch = {
+        trip_name: document.getElementById('bg-trip').value.trim(),
+        province_or_city: document.getElementById('bg-city').value.trim(),
+        place_name: document.getElementById('bg-place').value.trim(),
+        tags: document.getElementById('bg-tags').value.trim(),
+        family_group: pickedFam.length ? pickedFam.join(', ') : ''
+      };
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'กำลังอัปเดต...';
+      const res = await global.AppApi.postAction('batchUpdatePhotos', { photoIds: photoIds, patch: patch });
+      if (res.ok && res.data) {
+        global.AppMain.closeModal();
+        if (typeof onDone === 'function') onDone();
+        global.AppMain.replaceManyPhotosInState(res.data.photos || []);
+        global.AppApi.showToast(res.message || 'อัปเดตจัดกลุ่มเรียบร้อย', 'info');
+      } else {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'บันทึกทั้ง ' + photoIds.length + ' ภาพ';
+        global.AppApi.showToast('[' + (res.code || 'ERR') + '] ' + (res.message || 'อัปเดตไม่สำเร็จ'), 'error');
+      }
+    });
+  }
+
   global.AppAdmin = {
     openEditModal: openEditModal,
+    openBatchGroupModal: openBatchGroupModal,
     confirmArchivePhoto: confirmArchivePhoto,
     openAdminPanel: openAdminPanel
   };

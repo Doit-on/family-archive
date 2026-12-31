@@ -308,6 +308,69 @@ function handleLogShare_(body, session) {
   return okEnvelope_('บันทึกประวัติการแชร์แล้ว', { logged: true });
 }
 
+function handleBatchUpdatePhotos_(body, session) {
+  const photoIds = Array.isArray(body.photoIds) ? body.photoIds.map(function (x) { return String(x); }) : [];
+  const patch = body.patch || {};
+  if (!photoIds.length) return errEnvelope_('ERR_BAD_REQUEST', 'กรุณาเลือกภาพอย่างน้อย 1 ภาพ');
+  if (photoIds.length > 100) return errEnvelope_('ERR_BAD_REQUEST', 'แก้ไขพร้อมกันได้สูงสุด 100 ภาพต่อครั้ง');
+
+  const allowedFields = ['trip_name', 'province_or_city', 'place_name', 'country', 'family_group', 'tags', 'biome_theme'];
+  const patchKeys = allowedFields.filter(function (f) {
+    return Object.prototype.hasOwnProperty.call(patch, f) && String(patch[f] || '').trim() !== '';
+  });
+  if (!patchKeys.length) return errEnvelope_('ERR_BAD_REQUEST', 'กรุณาระบุข้อมูลที่ต้องการจัดกลุ่มอย่างน้อย 1 ช่อง');
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return errEnvelope_('ERR_QUEUE_BUSY', 'ระบบกำลังบันทึกข้อมูลอื่นอยู่ กรุณาลองอีกครั้ง');
+  try {
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.PHOTOS);
+    if (!sheet || sheet.getLastRow() < 2) return errEnvelope_('ERR_NOT_FOUND', 'ไม่พบข้อมูลภาพ');
+
+    const lastRow = sheet.getLastRow();
+    const values = sheet.getRange(2, 1, lastRow - 1, PHOTO_HEADERS.length).getValues();
+    const idIdx = PHOTO_HEADERS.indexOf('id');
+    const ownerIdx = PHOTO_HEADERS.indexOf('uploaded_by');
+    const now = nowIso_();
+    const idSet = {};
+    photoIds.forEach(function (id) { idSet[id] = true; });
+
+    const updatedPhotos = [];
+    let skipped = 0;
+    const outMatrix = values.map(function (row) {
+      const pid = String(row[idIdx] || '');
+      if (!idSet[pid]) return row;
+      const isOwner = String(row[ownerIdx] || '') === session.actor;
+      if (session.role !== 'ADMIN' && !isOwner) {
+        skipped++;
+        return row;
+      }
+      const record = {};
+      PHOTO_HEADERS.forEach(function (h, j) {
+        record[h] = DATE_FIELDS.indexOf(h) > -1 ? normalizeDateCell_(row[j]) : row[j];
+      });
+      patchKeys.forEach(function (f) {
+        record[f] = sanitizeText_(patch[f], 300);
+      });
+      record.updated_at = now;
+      updatedPhotos.push(record);
+      return formatPhotoRowForSheet_(record);
+    });
+
+    if (updatedPhotos.length > 0) {
+      sheet.getRange(2, 1, outMatrix.length, PHOTO_HEADERS.length).setValues(outMatrix);
+      appendLog_(session.actor, session.role, 'BATCH_EDIT', updatedPhotos.length + '_PHOTOS', 'OK',
+        'จัดกลุ่ม ' + updatedPhotos.length + ' ภาพ (' + patchKeys.join(',') + ')');
+    }
+
+    return okEnvelope_(
+      'อัปเดตจัดกลุ่มสำเร็จ ' + updatedPhotos.length + ' ภาพ' + (skipped ? ' (ข้ามภาพของสมาชิกอื่น ' + skipped + ' ภาพ)' : ''),
+      { photos: updatedPhotos, updatedCount: updatedPhotos.length, skippedCount: skipped }
+    );
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ============================================================================
 // STORAGE & PER-MEMBER DASHBOARD SUMMARY
 // ============================================================================

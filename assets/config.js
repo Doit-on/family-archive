@@ -21,8 +21,8 @@
   const APP_CONFIG = {
     APP_NAME: 'Family Archive',
     APP_SUBTITLE: 'คลังภาพความทรงจำครอบครัว',
-    APP_VERSION: '1.3.0',
-    APP_UPDATED: '2026-12-28',
+    APP_VERSION: '1.4.0',
+    APP_UPDATED: '2026-12-31',
     ENV: 'PROD', // 'DEV' shows [DEV MODE] banner; 'PROD' hides banner
     REQUEST_TIMEOUT_MS: 35000,
     HEARTBEAT_INTERVAL_MS: 45000,

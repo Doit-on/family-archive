@@ -9,7 +9,7 @@
  *   OR run configureScriptSecrets() from Apps Script Editor with your values.
  */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.4.0';
 const TIMEZONE = 'Asia/Bangkok';
 const SESSION_TTL_SEC = 86400; // 24 hours
 const PRESENCE_TTL_SEC = 180;  // 3 minutes
@@ -82,6 +82,7 @@ function doPost(e) {
       case 'acquireLock': return jsonResponse_(handleAcquireLock_(body.photoId, session));
       case 'releaseLock': return jsonResponse_(handleReleaseLock_(body.photoId, session));
       case 'updatePhoto': return jsonResponse_(handleUpdatePhoto_(body, session));
+      case 'batchUpdatePhotos': return jsonResponse_(handleBatchUpdatePhotos_(body, session));
       case 'toggleFavorite': return jsonResponse_(handleToggleFavorite_(body, session));
       case 'archivePhoto': return jsonResponse_(handleArchivePhoto_(body, session));
       case 'restorePhoto': return jsonResponse_(handleRestorePhoto_(body, session));
@@ -222,58 +223,33 @@ function handleUploadPhoto_(body, session) {
     return errEnvelope_('ERR_BAD_REQUEST', 'ไม่พบข้อมูลภาพสำหรับอัปโหลด');
   }
 
+  const formatInfo = resolveAllowedImageExt_(body.mimeType, body.fileName);
+  if (!formatInfo) {
+    return errEnvelope_('ERR_UNSUPPORTED_FORMAT', 'ไม่รองรับนามสกุลไฟล์นี้ (อนุญาตเฉพาะ JPG, PNG, WebP, GIF, HEIC, AVIF, BMP, TIFF)');
+  }
+
   const rootFolderId = PropertiesService.getScriptProperties().getProperty('UPLOADS_FOLDER_ID') || '';
   if (!rootFolderId) {
     return errEnvelope_('ERR_CONFIG_MISSING', 'ยังไม่ได้ตั้งค่า UPLOADS_FOLDER_ID ใน Script Properties');
   }
 
   const queueTicket = registerUploadQueue_(session.actor, requestId);
-  const lock = LockService.getScriptLock();
-
-  if (!lock.tryLock(15000)) {
-    const queueSnapshot = getUploadQueueSnapshot_();
-    unregisterUploadQueue_(requestId);
-    return errEnvelope_('ERR_QUEUE_BUSY', 'มีสมาชิกท่านอื่นกำลังอัปโหลดอยู่ ระบบจะจัดคิวให้อัตโนมัติ', {
-      queueInfo: queueSnapshot,
-      ticket: queueTicket
-    });
-  }
 
   try {
-    const ss = getSpreadsheet_();
-    const photoSheet = ss.getSheetByName(SHEET_NAMES.PHOTOS);
-    if (!photoSheet) {
-      return errEnvelope_('ERR_CONFIG_MISSING', 'ไม่พบแท็บ Photos กรุณารัน initFamilyArchiveSheets() ก่อน');
-    }
-
-    // Deduplicate against Sheet in case cache expired
-    const existing = findPhotoByColumn_(photoSheet, 'request_id', requestId);
-    if (existing) {
-      cache.put('REQ_' + requestId, JSON.stringify({ photo: existing.record, duplicate: true }), 3600);
-      return okEnvelope_('ภาพนี้ถูกบันทึกแล้ว (Idempotent)', { photo: existing.record, duplicate: true });
-    }
-
-    // Prepare Drive folder hierarchy: Uploads / YYYY / MM
-    const takenAt = sanitizeText_(body.takenAt || nowIso_(), 40);
-    const dateParts = extractYearMonth_(takenAt);
-    const rootFolder = DriveApp.getFolderById(rootFolderId);
-    const yearFolder = getOrCreateSubfolder_(rootFolder, dateParts.year);
-    const monthFolder = getOrCreateSubfolder_(yearFolder, dateParts.month);
-
-    // Decode & store image on Drive
+    // STEP 1 (NO LOCK): Decode payload, validate size <= 12 MB, and reverse geocode
     const cleanB64 = base64Data.indexOf(',') > -1 ? base64Data.split(',')[1] : base64Data;
-    const mimeType = sanitizeText_(body.mimeType || 'image/jpeg', 60);
-    const lowerMime = mimeType.toLowerCase();
-    const ext = (lowerMime.indexOf('heic') > -1 || lowerMime.indexOf('heif') > -1) ? '.heic' :
-      (lowerMime.indexOf('png') > -1 ? '.png' : (lowerMime.indexOf('webp') > -1 ? '.webp' : '.jpg'));
-    const safeFileName = (sanitizeText_(body.fileName || 'family_photo', 80).replace(/[^\w\-.ก-๙]/g, '_')) + '_' + Utilities.getUuid().slice(0, 6) + ext;
     const bytes = Utilities.base64Decode(cleanB64);
-    const blob = Utilities.newBlob(bytes, mimeType, safeFileName);
-    const file = monthFolder.createFile(blob);
-    const fileId = file.getId();
+    if (bytes.length > 12 * 1024 * 1024) {
+      return errEnvelope_('ERR_FILE_TOO_LARGE', 'ขนาดไฟล์เกิน 12 MB กรุณาย่อขนาดภาพก่อนอัปโหลด');
+    }
+
+    const takenAt = normalizeDateCell_(sanitizeText_(body.takenAt || nowIso_(), 40));
+    const dateParts = extractYearMonth_(takenAt);
+    const safeBase = sanitizeText_(body.fileName || 'family_photo', 80).replace(/\.[^.]+$/, '').replace(/[^\w\-.ก-๙]/g, '_');
+    const safeFileName = safeBase + '_' + Utilities.getUuid().slice(0, 6) + formatInfo.ext;
+    const blob = Utilities.newBlob(bytes, formatInfo.mime, safeFileName);
     const fileSizeKb = Math.max(1, Math.round((bytes.length / 1024) * 100) / 100);
 
-    // Reverse Geocoding (GAS built-in Maps service, zero external API key)
     const lat = body.latitude !== '' && body.latitude !== null && body.latitude !== undefined ? Number(body.latitude) : '';
     const lng = body.longitude !== '' && body.longitude !== null && body.longitude !== undefined ? Number(body.longitude) : '';
     let placeName = sanitizeText_(body.placeName || '', 120);
@@ -287,52 +263,95 @@ function handleUploadPhoto_(body, session) {
       if (!country && geo.country) country = geo.country;
     }
 
-    const now = nowIso_();
-    const photoId = 'PH_' + Utilities.getUuid().slice(0, 12);
-    const biomeTheme = inferBiome_(body.biomeTheme, placeName + ' ' + provinceOrCity);
-    const record = {
-      id: photoId,
-      created_at: now,
-      updated_at: now,
-      source_type: sanitizeText_(body.sourceType || 'MANUAL_UPLOAD', 30),
-      drive_file_id: fileId,
-      image_url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600',
-      caption: sanitizeText_(body.caption || '', 400),
-      taken_at: takenAt,
-      latitude: lat,
-      longitude: lng,
-      place_name: placeName,
-      province_or_city: provinceOrCity,
-      country: country,
-      biome_theme: biomeTheme,
-      trip_name: sanitizeText_(body.tripName || '', 120),
-      is_favorite: false,
-      family_group: sanitizeText_(body.familyGroup || session.memberGroup || 'ครอบครัว', 120),
-      uploaded_by: session.actor,
-      tags: sanitizeText_(body.tags || '', 200),
-      dominant_color: sanitizeColor_(body.dominantColor || '#924700'),
-      request_id: requestId,
-      status: 'ACTIVE',
-      file_size_kb: fileSizeKb,
-      width: Number(body.width) || 0,
-      height: Number(body.height) || 0
-    };
+    // STEP 2 (FAST LOCK < 500ms): Ensure Uploads/YYYY/MM folder exists without duplicates
+    let monthFolder = null;
+    const folderLock = LockService.getScriptLock();
+    if (!folderLock.tryLock(10000)) {
+      return errEnvelope_('ERR_QUEUE_BUSY', 'มีสมาชิกท่านอื่นกำลังอัปโหลดอยู่ ระบบจะจัดคิวให้อัตโนมัติ', {
+        queueInfo: getUploadQueueSnapshot_(),
+        ticket: queueTicket
+      });
+    }
+    try {
+      const rootFolder = DriveApp.getFolderById(rootFolderId);
+      const yearFolder = getOrCreateSubfolder_(rootFolder, dateParts.year);
+      monthFolder = getOrCreateSubfolder_(yearFolder, dateParts.month);
+    } finally {
+      folderLock.releaseLock();
+    }
 
-    const rowValues = PHOTO_HEADERS.map(function (h) { return record[h]; });
-    photoSheet.appendRow(rowValues);
-    cache.remove('STORAGE_QUOTA_CACHE');
-    cache.put('REQ_' + requestId, JSON.stringify({ photo: record, duplicate: false }), 3600);
+    // STEP 3 (NO LOCK — [GAS-LOCK-FAST]): Upload file to Drive outside lock so other users aren't blocked
+    const file = monthFolder.createFile(blob);
+    const fileId = file.getId();
 
-    appendLog_(session.actor, session.role, 'UPLOAD', photoId, 'OK',
-      (provinceOrCity || placeName || 'ไม่ระบุสถานที่') + ' (' + fileSizeKb + ' KB)');
+    // STEP 4 (FAST LOCK < 500ms): Deduplicate requestId + appendRow to Sheet
+    const sheetLock = LockService.getScriptLock();
+    if (!sheetLock.tryLock(10000)) {
+      return errEnvelope_('ERR_QUEUE_BUSY', 'ระบบกำลังบันทึกข้อมูลอื่นอยู่ ระบบจะลองใหม่ให้อัตโนมัติ', {
+        queueInfo: getUploadQueueSnapshot_(),
+        ticket: queueTicket
+      });
+    }
+    try {
+      const ss = getSpreadsheet_();
+      const photoSheet = ss.getSheetByName(SHEET_NAMES.PHOTOS);
+      if (!photoSheet) {
+        return errEnvelope_('ERR_CONFIG_MISSING', 'ไม่พบแท็บ Photos กรุณารัน initFamilyArchiveSheets() ก่อน');
+      }
 
-    return okEnvelope_('อัปโหลดและบันทึกภาพเรียบร้อย', {
-      photo: record,
-      queueInfo: getUploadQueueSnapshot_()
-    });
+      const existing = findPhotoByColumn_(photoSheet, 'request_id', requestId);
+      if (existing) {
+        cache.put('REQ_' + requestId, JSON.stringify({ photo: existing.record, duplicate: true }), 3600);
+        return okEnvelope_('ภาพนี้ถูกบันทึกแล้ว (Idempotent)', { photo: existing.record, duplicate: true });
+      }
+
+      const now = nowIso_();
+      const photoId = 'PH_' + Utilities.getUuid().slice(0, 12);
+      const biomeTheme = inferBiome_(body.biomeTheme, placeName + ' ' + provinceOrCity);
+      const record = {
+        id: photoId,
+        created_at: now,
+        updated_at: now,
+        source_type: sanitizeText_(body.sourceType || 'MANUAL_UPLOAD', 30),
+        drive_file_id: fileId,
+        image_url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600',
+        caption: sanitizeText_(body.caption || '', 400),
+        taken_at: takenAt,
+        latitude: lat,
+        longitude: lng,
+        place_name: placeName,
+        province_or_city: provinceOrCity,
+        country: country,
+        biome_theme: biomeTheme,
+        trip_name: sanitizeText_(body.tripName || '', 120),
+        is_favorite: false,
+        family_group: sanitizeText_(body.familyGroup || session.memberGroup || 'ครอบครัว', 120),
+        uploaded_by: session.actor,
+        tags: sanitizeText_(body.tags || '', 200),
+        dominant_color: sanitizeColor_(body.dominantColor || '#6360E8'),
+        request_id: requestId,
+        status: 'ACTIVE',
+        file_size_kb: fileSizeKb,
+        width: Number(body.width) || 0,
+        height: Number(body.height) || 0
+      };
+
+      photoSheet.appendRow(formatPhotoRowForSheet_(record));
+      cache.remove('STORAGE_QUOTA_CACHE');
+      cache.put('REQ_' + requestId, JSON.stringify({ photo: record, duplicate: false }), 3600);
+
+      appendLog_(session.actor, session.role, 'UPLOAD', photoId, 'OK',
+        (provinceOrCity || placeName || 'ไม่ระบุสถานที่') + ' (' + formatInfo.ext + ', ' + fileSizeKb + ' KB)');
+
+      return okEnvelope_('อัปโหลดและบันทึกภาพเรียบร้อย', {
+        photo: record,
+        queueInfo: getUploadQueueSnapshot_()
+      });
+    } finally {
+      sheetLock.releaseLock();
+    }
   } finally {
     unregisterUploadQueue_(requestId);
-    lock.releaseLock();
   }
 }
 
@@ -389,7 +408,9 @@ function handleUpdatePhoto_(body, session) {
       return errEnvelope_('ERR_FORBIDDEN', 'สมาชิกปกติแก้ไขได้เฉพาะภาพที่ตนเองอัปโหลด (หรือปลดล็อกโหมด Admin)');
     }
 
-    if (expectedUpdatedAt && String(found.record.updated_at) !== expectedUpdatedAt) {
+    const expMs = parseIsoMs_(expectedUpdatedAt);
+    const curMs = parseIsoMs_(found.record.updated_at);
+    if (expMs > 0 && curMs > 0 && Math.abs(curMs - expMs) > 2000) {
       return errEnvelope_('ERR_CONFLICT_STALE', 'ข้อมูลภาพนี้ถูกแก้ไขโดยผู้อื่นแล้ว กรุณาดึงข้อมูลล่าสุดก่อนบันทึกใหม่');
     }
 
@@ -399,15 +420,18 @@ function handleUpdatePhoto_(body, session) {
     ];
     editableFields.forEach(function (field) {
       if (Object.prototype.hasOwnProperty.call(patch, field)) {
-        found.record[field] = (field === 'latitude' || field === 'longitude')
-          ? (patch[field] === '' ? '' : Number(patch[field]))
-          : sanitizeText_(patch[field], 400);
+        if (field === 'latitude' || field === 'longitude') {
+          found.record[field] = patch[field] === '' ? '' : Number(patch[field]);
+        } else if (field === 'taken_at') {
+          found.record[field] = normalizeDateCell_(sanitizeText_(patch[field], 40));
+        } else {
+          found.record[field] = sanitizeText_(patch[field], 400);
+        }
       }
     });
     found.record.updated_at = nowIso_();
 
-    const rowValues = PHOTO_HEADERS.map(function (h) { return found.record[h]; });
-    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([rowValues]);
+    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([formatPhotoRowForSheet_(found.record)]);
     releaseRecordLockInternal_(photoId, session.actor);
     appendLog_(session.actor, session.role, 'EDIT', photoId, 'OK', 'แก้ไขข้อมูลภาพ: ' + (found.record.caption || photoId));
 
@@ -428,8 +452,7 @@ function handleToggleFavorite_(body, session) {
     if (!found) return errEnvelope_('ERR_NOT_FOUND', 'ไม่พบภาพ');
     found.record.is_favorite = Boolean(body.isFavorite);
     found.record.updated_at = nowIso_();
-    const rowValues = PHOTO_HEADERS.map(function (h) { return found.record[h]; });
-    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([rowValues]);
+    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([formatPhotoRowForSheet_(found.record)]);
     return okEnvelope_('อัปเดตรายการโปรดแล้ว', { photo: found.record });
   } finally {
     lock.releaseLock();
@@ -453,8 +476,7 @@ function handleArchivePhoto_(body, session) {
 
     found.record.status = 'ARCHIVED';
     found.record.updated_at = nowIso_();
-    const rowValues = PHOTO_HEADERS.map(function (h) { return found.record[h]; });
-    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([rowValues]);
+    sheet.getRange(found.rowIndex, 1, 1, PHOTO_HEADERS.length).setValues([formatPhotoRowForSheet_(found.record)]);
     appendLog_(session.actor, session.role, 'ARCHIVE', photoId, 'OK', 'ย้ายลงถังขยะ: ' + (found.record.caption || photoId));
     return okEnvelope_('ย้ายภาพไปยังถังขยะแล้ว (Admin สามารถกู้คืนได้)', { photoId: photoId, status: 'ARCHIVED' });
   } finally {

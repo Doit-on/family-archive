@@ -285,7 +285,9 @@
     });
     const csvContent = '\uFEFF' + rows.map(function (r) {
       return r.map(function (cell) {
-        return '"' + String(cell === null || cell === undefined ? '' : cell).replace(/"/g, '""') + '"';
+        const s = String(cell === null || cell === undefined ? '' : cell).replace(/\r/g, '');
+        const safe = /^[=+\-@\t]/.test(s) ? "'" + s : s;
+        return '"' + safe.replace(/"/g, '""') + '"';
       }).join(',');
     }).join('\r\n');
 

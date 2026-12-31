@@ -1,9 +1,22 @@
 # PROJECT_STATUS — Family Archive (Photo Family App)
 
-**Standard:** ANTIGRAVITY WEBAPP MASTER STANDARD v2.2.7 (Profile A: Zero-Build Vanilla HTML5/JS + Google Apps Script + Google Drive/Sheets)  
-**App Version:** `1.3.0 (2026-12-28)` (GAS Backend `v1.1.0` — compatible via numeric semver)  
+**Standard:** ANTIGRAVITY WEBAPP MASTER STANDARD v2.2.10 (Profile A: Zero-Build Vanilla HTML5/JS + Google Apps Script + Google Drive/Sheets)  
+**App Version:** `1.4.0 (2026-12-31)` (Client & GAS synchronized)  
 **Production URL:** `https://doit-on.github.io/family-archive/`  
-**Last Updated:** 2026-12-28  
+**Last Updated:** 2026-12-31  
+
+## [DEPLOY LOCATION MAP]
+- **Local Workspace:** `c:\Users\nipon\OneDrive\Family Room\Webapp\Photo family app`
+- **GitHub Repo / Hosting:** `https://github.com/Doit-on/family-archive` → GitHub Pages (`https://doit-on.github.io/family-archive/`)
+- **GAS Backend:** Container-bound inside `Photo Family sheet` (`Extensions > Apps Script`: `Code.gs`, `AdminStorage.gs`, `Utils.gs`)
+- **Drive Storage:** `Photo Family App / Uploads / YYYY / MM /` (Uploads subfolder: Viewer with link; Parent & Sheet: Restricted)
+- **Rollback Checkpoint (Last Known-Good):** Git Commit `b13a692` (`v1.3.0`) + GAS Deployment `v2` (`v1.1.0`)
+
+## [DONE] v1.4.0 (2026-12-31) — Zero-Freeze Viewer, Timestamp Sorting, Fast FIFO Lock, Batch Grouping & Multi-Format Upload
+- **Zero-Freeze Photo Viewer (`ui-slider.js`, `api.js`):** Locked `activePhotoId` & `pinnedIds` (fixes opening wrong photo), added loading spinner + progressive `w1200` + `lh3` fallback & timed HEIC retry (removed broken `uc?export=view`), debounced backdrop updates, added fullscreen Lightbox zoom
+- **Accurate Chronological & FIFO Sorting (`api.js`, `ui-bento.js`, `app.js`, `gas/Utils.gs`):** Numeric `parseTimestampMs()` + `+07:00` date normalization on Sheet read/write (`[SHEET-TYPES]`), added 3 sort modes (`TAKEN_DESC`, `TAKEN_ASC`, `UPLOAD_DESC` FIFO)
+- **Fast FIFO Lock & Batch Grouping (`gas/Code.gs`, `gas/AdminStorage.gs`, `ui-bento.js`, `ui-admin.js`):** Moved Drive `createFile()` & `Maps.newGeocoder()` outside `ScriptLock` (`< 0.5s` lock hold per `[GAS-LOCK-FAST]`), normalized duplicate group names, added live Search, `datetime-local` editor, and multi-photo `batchUpdatePhotos`
+- **Multi-Format Upload & Security (`exif-gps.js`, `ui-upload.js`, `gas/Utils.gs`, `ui-dashboard.js`):** Expanded safe image allowlist to 12 formats (`JPG/JFIF/PNG/WebP/GIF/HEIC/HEIF/AVIF/BMP/TIFF`), preserved animated GIF & transparent PNG, low-RAM `createImageBitmap`, blocked `.svg/.html/.js/.exe`, added Sheet & CSV Formula Injection Shield (`[SEC-API-SHIELD]`)
 
 ---
 
@@ -64,7 +77,7 @@
    - Execute as: **Me**
    - Who has access: **Anyone**
    - Copy the Web App URL (`https://script.google.com/macros/s/.../exec`) and paste it into `assets/config.js` (`DEFAULT_GAS_URL`) or enter it directly on the Login setup box.
-6. Record deployed GAS version here: `GAS Deployment Version: v2 (2026-12-13 — Live verified appVersion 1.1.0, ready: true)`
+6. Record deployed GAS version here: `GAS Deployment Version: v3 (2026-12-31 — Live verified appVersion 1.4.0, ready: true)`
 
 ---
 

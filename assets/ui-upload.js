@@ -76,11 +76,11 @@
               '<i data-lucide="image-plus" class="w-7 h-7"></i>' +
             '</div>' +
             '<h2 class="font-bold text-base">ลากวางไฟล์ภาพที่นี่ หรือเลือกจากเครื่อง / มือถือ</h2>' +
-            '<p class="text-xs bento-muted max-w-md">รองรับ JPG, PNG, WebP และ <strong>.HEIC จาก iPhone</strong> · เมื่อเลือกภาพแล้วสามารถพิมพ์คำบรรยายแยกทีละภาพด้านขวาก่อนกดอัปโหลดได้</p>' +
+            '<p class="text-xs bento-muted max-w-md">รองรับ <strong>JPG, JFIF, PNG, WebP, GIF, HEIC, AVIF, BMP, TIFF</strong> · คงความเคลื่อนไหว GIF / ความโปร่งใส PNG และพิมพ์คำบรรยายแยกทีละภาพด้านขวาก่อนส่งได้</p>' +
             '<div class="flex flex-wrap items-center justify-center gap-2 pt-2">' +
               '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-bento-coral hover:opacity-95 text-white text-sm font-bold">' +
                 '<i data-lucide="folder-open" class="w-4 h-4"></i><span>เลือกหลายภาพ</span>' +
-                '<input id="upload-file-input" type="file" multiple accept="image/*" class="hidden">' +
+                '<input id="upload-file-input" type="file" multiple accept="image/*,.heic,.heif,.jfif,.avif,.webp,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff" class="hidden">' +
               '</label>' +
               '<label class="touch-target cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full bento-soft-box hover:opacity-90 text-sm font-semibold">' +
                 '<i data-lucide="camera" class="w-4 h-4 text-bento-indigo"></i><span>ถ่ายภาพด้วยกล้อง</span>' +
@@ -142,25 +142,28 @@
     });
 
     const onFiles = function (fileList) {
-      const files = Array.from(fileList || []).filter(function (f) {
-        return f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|heic|heif)$/i.test(f.name);
-      });
-      if (!files.length) {
-        global.AppApi.showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WebP, HEIC)', 'warn');
-        return;
+      const allSelected = Array.from(fileList || []);
+      const files = allSelected.filter(function (f) { return global.AppExif.isSupportedImageFile(f); });
+      const rejected = allSelected.length - files.length;
+      if (rejected > 0) {
+        global.AppApi.showToast('ข้ามไฟล์ที่ไม่รองรับ ' + rejected + ' ไฟล์ (อนุญาตเฉพาะไฟล์ภาพปลอดภัย)', 'warn');
       }
+      if (!files.length) return;
       const sharedCaption = ((document.getElementById('upload-caption') || {}).value || '').trim();
 
       files.forEach(function (file) {
-        const isHeic = /\.(heic|heif)$/i.test(file.name);
+        const extMatch = (file.name || '').match(/\.([a-zA-Z0-9]+)$/);
+        const extLabel = extMatch ? extMatch[1].toUpperCase() : 'IMG';
+        const noNativePreview = /\.(heic|heif|tif|tiff)$/i.test(file.name);
         queueItems.push({
           id: global.AppApi.generateRequestId(),
           file: file,
           name: file.name,
-          status: 'READY', // READY | QUEUED | COMPRESSING | UPLOADING | WAITING_QUEUE | DONE | ERROR
+          extLabel: extLabel,
+          status: 'READY',
           progress: 0,
-          detail: 'พร้อมส่ง · พิมพ์คำบรรยายเฉพาะภาพด้านล่างแล้วกดเริ่มอัปโหลด',
-          previewUrl: isHeic ? '' : URL.createObjectURL(file),
+          detail: extLabel + ' · ' + Math.max(1, Math.round(file.size / 1024)) + ' KB · พร้อมส่ง',
+          previewUrl: noNativePreview ? '' : URL.createObjectURL(file),
           caption: sharedCaption,
           meta: {}
         });
@@ -275,7 +278,7 @@
         if (processed.previewUrl) next.previewUrl = processed.previewUrl;
         next.status = 'UPLOADING';
         next.progress = 60;
-        next.detail = (processed.isHeicPassthrough ? 'กำลังส่ง .HEIC ต้นฉบับ (' : 'กำลังส่งขึ้น Google Drive (') +
+        next.detail = (processed.isPassthrough ? 'กำลังส่งไฟล์ต้นฉบับ ' + (next.extLabel || '') + ' (' : 'กำลังส่งขึ้น Google Drive (') +
           processed.estKb + ' KB)' + (processed.hasExifGps ? ' · พบ GPS' : '');
         renderQueueList();
 
